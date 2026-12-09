@@ -27,6 +27,15 @@
   --shadow-sticker:3px 3px 0 #070C3A;--shadow-float:0 12px 32px rgba(3,6,40,.55);
   color-scheme:dark;
 }
+[data-theme="black"]{
+  --surface-100:#0B0B0C;--surface-200:#151517;--surface-300:#222225;
+  --ink:var(--creme);--ink-muted:#ABA797;--line:#3B3B40;--line-strong:var(--creme);
+  --brand:var(--manteiga);--on-brand:var(--tinta);--brand-soft:#23265A;
+  --pessoa-a:#8EA0FF;--on-pessoa-a:var(--tinta);--pessoa-b:#FF9A57;
+  --success:#A5DA74;--success-fill:#A5DA74;--attention:#FFA866;--attention-fill:#FFA866;--danger:#FF9D8F;--on-danger:var(--tinta);--info:#8FC5F2;--focus:var(--manteiga);
+  --shadow-sticker:3px 3px 0 #3B3B40;--shadow-float:0 12px 32px rgba(0,0,0,.7);
+  color-scheme:dark;
+}
 :root{
   --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;
   --radius-sm:8px;--radius-md:16px;--radius-lg:28px;--radius-pill:999px;
@@ -115,7 +124,7 @@ button.wp-avatar{cursor:pointer}
 
 /* Segmented */
 .seg{display:flex;gap:4px;padding:4px;border-radius:var(--radius-pill);background:var(--surface-300);border:var(--stroke-line) solid var(--line-strong)}
-.seg button{flex:1;min-height:38px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--ink);font-family:var(--font-display);font-weight:700;font-size:13px}
+.seg button{flex:1;white-space:nowrap;padding:0 8px;min-height:38px;border:0;border-radius:var(--radius-pill);background:transparent;color:var(--ink);font-family:var(--font-display);font-weight:700;font-size:13px}
 .seg button.on{background:var(--brand);color:var(--on-brand)}
 
 /* Barra e trilha */
@@ -341,7 +350,7 @@ var S=load();
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.boxes&&s.trips){s.trips.forEach(function(t){if(!t.rates)t.rates={USD:t.rate||5.6};t.color=newc(t.color);});s.boxes.forEach(function(b){b.color=newc(b.color);});if(!s.theme)s.theme='auto';return s;}}catch(e){}return seed();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!save.w){save.w=1;setTimeout(function(){toast('Armazenamento cheio: use fotos menores.');},50);}}}
 function today(){if(S.sim){return pd(S.sim);}var t=new Date();t.setHours(0,0,0,0);return t;}
-function applyTheme(){var m=S.theme||'auto',n=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'):(m==='night'?'night':'day');document.documentElement.setAttribute('data-theme',n);}
+function applyTheme(){var m=S.theme||'auto',n=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'):(m==='night'||m==='black'?m:'day');document.documentElement.setAttribute('data-theme',n);}
 var ui={filter:'all',draft:null,notif:false,tdraft:null,ttab:'resumo',photo:null,tconfirm:null};
 var stack=[{n:'home'}];
 
@@ -438,6 +447,7 @@ function profileScreen(){
     '<div class="card" style="display:grid;gap:12px"><h3>Dia do salário</h3><p class="sub">Todo mês, nesse dia, o app lembra você de registrar o que guardou.</p><div class="stepper"><button data-act="sal" data-id="-1" aria-label="Dia anterior">−</button><b>'+S.me.salaryDay+'</b><button data-act="sal" data-id="1" aria-label="Próximo dia">+</button><span class="sub">Próximo: '+ns.date.getDate()+' '+MES[ns.date.getMonth()]+'</span></div></div>'+
     '<div class="card" style="display:grid;gap:12px"><div class="row between"><div><h3>Lembrete mensal</h3><p class="sub">Notificação no dia do salário</p></div><button class="tog '+(S.me.notify?'on':'')+'" data-act="tognotify" role="switch" aria-checked="'+S.me.notify+'" aria-label="Lembrete mensal"></button></div>'+
     (S.me.notify?'<label class="f">Horário<input type="time" id="ptime" value="'+S.me.time+'"></label><button class="btn" data-act="testnotif">Testar notificação agora</button>':'')+'</div>'+
+    '<div class="card" style="display:grid;gap:12px"><h3>Cor do app</h3><div class="seg" role="group" aria-label="Cor do app" style="flex-wrap:wrap">'+[['auto','Auto'],['day','Off-white'],['black','Preto'],['night','Azul']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
     '<div class="card"><p class="sub">Seu código</p><b class="num" style="letter-spacing:.05em">'+esc(S.me.code)+'</b></div>';
 }
 
@@ -649,7 +659,7 @@ function dev(){
     '<button class="btn pri full" data-act="testnotif">Disparar notificação do dia do salário</button>'+
     '<label class="f">Data simulada<input type="date" id="simdate" value="'+fd(t)+'"></label>'+
     '<div class="row wrap"><button class="btn sm" data-act="plusmonth">+1 mês</button><button class="btn sm" data-act="simsal">Ir para o dia do salário</button><button class="btn sm" data-act="simreal">Voltar para hoje</button></div>'+
-    '<div class="seg" role="group" aria-label="Tema">'+[['auto','Auto'],['day','Dia'],['night','Noite']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    '<div class="seg" role="group" aria-label="Tema">'+[['auto','Auto'],['day','Off-white'],['black','Preto'],['night','Azul']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     '<button class="btn full" data-act="accept">Simular aceite do convite pendente</button><button class="btn full ghost" data-act="reset">Restaurar dados de exemplo</button></div>'+
     '<div class="note">Fluxos para testar: criar caixinha conjunta e convidar, dar apelido a uma conexão, registrar guardos pela notificação, mudar o dia do salário no perfil, abrir a viagem de exemplo, escolher um bench, trocar a capa e ajustar a meta da caixinha.</div>';
 }
