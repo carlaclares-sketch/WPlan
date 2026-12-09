@@ -1,25 +1,28 @@
 # WPlan
 
-Painel de planejamento do casal: poupança do casamento (meta de ~R$ 50 mil até dez/2027), viagem ao Rio de Janeiro (~R$ 2 mil, de carro) e viagem internacional (até R$ 8 mil, 2ª semana de dezembro), com projeções, simulador de aportes e comparador de destinos (Chile, Bolívia, Argentina).
+App de planejamento financeiro do casal: caixinhas conjuntas e individuais, metas (viagem, casamento, casa, carro, reserva e livre) com benchs e previsão de custos, frequência de guardo, projeções e lembrete no dia do salário. Design system da WPlan (temas Off-white, Preto e Azul).
 
 ## Estrutura
 
-- `www/index.html`: o app inteiro em um arquivo (HTML, CSS e JS, sem build).
-- Dados salvos em `localStorage` do aparelho (aba Ajustes tem backup em JSON).
+- `www/`: o app (HTML, CSS e JS em um arquivo, sem build) e as fontes locais em `www/fonts/`.
+- `mockup/`: cópia usada para prototipar no navegador.
+- `android/`: projeto Android gerado pelo Capacitor (`com.wplan.app`).
+- Os dados ficam no `localStorage` do aparelho. Ainda não há servidor: convites e avisos entre o casal são simulados.
 
-## Rodar
-
-Abra `www/index.html` no navegador ou sirva a pasta: `npx serve www`.
-
-## Gerar APK (Capacitor)
+## Rodar no navegador
 
 ```bash
-npm init -y
-npm i @capacitor/core @capacitor/cli @capacitor/android
-npx cap init WPlan com.wplan.app --web-dir www
-npx cap add android
-npx cap sync
-npx cap open android   # Build > Build APK(s) no Android Studio
+npx serve www
 ```
 
-Antes do APK: trocar as fontes do Google Fonts por arquivos locais para funcionar offline (hoje há fallback do sistema).
+## Gerar o APK
+
+Requisitos: Node 22, Java 21 e Android SDK (plataforma 36).
+
+```bash
+npm install
+npx cap sync android
+cd android && ./gradlew assembleDebug
+```
+
+O APK sai em `android/app/build/outputs/apk/debug/app-debug.apk` (assinado com a chave de debug, bom para instalar direto no celular). Para publicar na Play Store é preciso gerar um build `release` assinado com uma chave própria.
