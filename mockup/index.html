@@ -2,7 +2,8 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0E1766">
 <title>WPlan mockup</title>
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
@@ -237,12 +238,33 @@ input::placeholder{color:var(--ink-muted);opacity:.7;font-family:var(--font-sans
 .brk:first-child{border-top:0}
 .grp{font-size:13px;font-weight:700;color:var(--ink-muted);margin:6px 0 -4px}
 
+/* Onboarding */
+#onb{position:absolute;inset:0;z-index:60;background:var(--surface-100);display:none;flex-direction:column}
+#onb.on{display:flex}
+.ob-top{display:flex;align-items:center;justify-content:space-between;padding:calc(14px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))) 16px 4px}
+.ob-body{flex:1;overflow-y:auto;padding:8px 20px 12px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start}
+.ob-body h1{font-size:28px;line-height:1.05}
+.ob-body p{font-size:15px;line-height:1.45}
+.ob-art{pointer-events:none}
+.ob-list{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ob-list li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4}
+.ob-list li::before{content:"";flex:none;width:10px;height:10px;margin-top:6px;border-radius:50%;background:var(--accent);border:var(--stroke-line) solid var(--tinta)}
+.ob-foot{display:grid;gap:10px;padding:10px 20px calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))}
+.ob-dots{display:flex;gap:6px;justify-content:center}
+.ob-dots i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.ob-dots i.on{width:22px;border-radius:999px;background:var(--brand)}
+.ob-kinds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ob-kinds div{display:grid;justify-items:center;gap:6px;font-size:12px;font-weight:600;text-align:center}
+.tips .li{cursor:pointer;width:100%;border:0;background:none;text-align:left;color:var(--ink)}
+.tips .ck{width:24px;height:24px;border-radius:50%;border:var(--stroke-line) solid var(--line-strong);display:grid;place-items:center;flex:none;font-size:13px;font-weight:800}
+.tips .ck.on{background:var(--success-fill);color:var(--tinta)}
 /* Painel do mockup */
 .dev{width:300px;display:grid;gap:12px;align-content:start;align-self:center;max-height:100%;overflow:auto}
 .dev h2{font-size:18px}
 .dev .card{display:grid;gap:10px}
 @media (max-width:860px){.dev{display:none}}
 @media (max-width:480px){.stage{padding:0}.phone{width:100%;height:100%;border-radius:0;border:0;box-shadow:none}}
+@media (max-width:480px){#view{padding-top:calc(18px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}#tabs{padding-bottom:calc(10px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))}#notif{top:calc(10px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -254,6 +276,7 @@ input::placeholder{color:var(--ink-muted);opacity:.7;font-family:var(--font-sans
     <nav id="tabs" aria-label="Navegação"></nav>
     <div id="sheet" role="dialog" aria-modal="true"></div>
     <div id="toast" role="status" aria-live="polite"></div>
+    <div id="onb" role="dialog" aria-modal="true" aria-label="Introdução ao WPlan"></div>
   </div>
   <aside class="dev" id="dev"></aside>
 </div>
@@ -391,7 +414,7 @@ function seed(){
     checklist:[{id:'k21',t:'Definir lista de convidados',done:true},{id:'k22',t:'Fechar o espaço',done:true},{id:'k23',t:'Contratar buffet',done:false},{id:'k24',t:'Contratar foto e vídeo',done:false},{id:'k25',t:'Provar trajes',done:false}]};
   var res={id:'t3',kind:'reserva',name:'Reserva de emergência',dest:'',start:'',end:'',people:1,rates:{},buffer:0,cover:null,color:'#A8420A',boxId:'b4',items:[],monthlyCost:3300,months:3,
     checklist:[{id:'k31',t:'Listar o custo mensal de vocês',done:true},{id:'k32',t:'Escolher onde guardar (conta com liquidez)',done:false}]};
-  return {notices:[],theme:'auto',me:{name:'Carla',code:'WP-4F7K',salaryDay:5,notify:true,time:'09:00'},conns:conns,boxes:boxes,trips:[trip,wed,res],sim:null};
+  return {notices:[],theme:'auto',me:{onboarded:false,name:'Carla',code:'WP-4F7K',salaryDay:5,notify:true,time:'09:00'},conns:conns,boxes:boxes,trips:[trip,wed,res],sim:null};
 }
 var S=load();
 function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.boxes&&s.trips){s.trips.forEach(function(t){if(!t.rates)t.rates={USD:t.rate||5.6};t.color=newc(t.color);if(!t.kind)t.kind='viagem';});s.boxes.forEach(function(b){b.color=newc(b.color);});if(!s.theme)s.theme='auto';if(!s.notices)s.notices=[];return s;}}catch(e){}return seed();}
@@ -465,7 +488,7 @@ function home(){
     '<div class="card hero"><p class="sub">Guardado em '+all.length+' caixinhas</p><div class="big" style="margin:6px 0 12px">'+brl(tot)+'</div><span class="pill info">Salário dia '+S.me.salaryDay+' · '+(ns.days===0?'é hoje':'em '+ns.days+' dias')+'</span></div>'+
     (due?'<div class="banner"><div style="flex:1"><b>Hora de guardar</b><span class="sub">'+pend.length+' caixinha'+(pend.length>1?'s':'')+' sem guardo neste mês: '+brl(sum(pend,function(b){return myM(b).monthly;}))+'</span></div><button class="btn warn sm" data-act="saveSheet">Guardar</button></div>':'')+
     (S.notices||[]).filter(function(x){return !x.read;}).map(function(nt){var x=noticeText(nt);return '<div class="banner" style="flex-direction:column;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(x.t)+'</b><span class="sub">'+esc(x.d)+'</span></div><div class="row"><button class="btn sm warn" data-act="noticeOpen" data-id="'+nt.id+'">Ver</button><button class="btn sm ghost" data-act="noticeDismiss" data-id="'+nt.id+'">Dispensar</button></div></div>';}).join('')+
-    '<div class="seg" role="group">'+[['all','Todas'],['joint','Conjuntas'],['solo','Individuais']].map(function(x){return '<button class="'+(ui.filter===x[0]?'on':'')+'" data-act="filter" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
+    tipsCard()+'<div class="seg" role="group">'+[['all','Todas'],['joint','Conjuntas'],['solo','Individuais']].map(function(x){return '<button class="'+(ui.filter===x[0]?'on':'')+'" data-act="filter" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     list.map(boxCard).join('')+(list.length?'':'<p class="note">Nenhuma caixinha neste filtro ainda.</p>')+
     '<button class="btn pri full fab" data-act="newbox">Criar caixinha</button>';
 }
@@ -516,6 +539,7 @@ function profileScreen(){
     '<div class="card" style="display:grid;gap:12px"><div class="row between"><div><h3>Lembrete mensal</h3><p class="sub">Notificação no dia do salário</p></div><button class="tog '+(S.me.notify?'on':'')+'" data-act="tognotify" role="switch" aria-checked="'+S.me.notify+'" aria-label="Lembrete mensal"></button></div>'+
     (S.me.notify?'<label class="f">Horário<input type="time" id="ptime" value="'+S.me.time+'"></label><button class="btn" data-act="testnotif">Testar notificação agora</button>':'')+'</div>'+
     '<div class="card" style="display:grid;gap:12px"><h3>Cor do app</h3><div class="seg" role="group" aria-label="Cor do app" style="flex-wrap:wrap">'+[['auto','Auto'],['day','Off-white'],['black','Preto'],['night','Azul']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div></div>'+
+    '<div class="card" style="display:grid;gap:10px"><h3>Ajuda</h3><p class="sub">Reveja como cada parte do app funciona.</p><button class="btn" data-act="obReplay">Rever introdução</button></div>'+
     '<div class="card"><p class="sub">Seu código</p><b class="num" style="letter-spacing:.05em">'+esc(S.me.code)+'</b></div>';
 }
 
@@ -735,6 +759,54 @@ function skipSheet(id){
   openSheet('<h2>'+(n?'Pular de novo?':'Não vou guardar esse mês')+'</h2><div class="card" style="display:grid;gap:8px"><b>'+esc(b.name)+'</b><p>'+txt+'</p>'+(late?'<p class="sub">Isso faz a meta passar do prazo de '+fmtM(pd(b.deadline))+'.</p>':'')+(b.type==='joint'&&others(b,'me').length?'<p class="sub">'+esc(othersTxt(b,'me'))+' recebe um aviso de que você pulou este mês.</p>':'')+'</div>'+
     '<button class="btn pri full" data-act="saveSheet" data-id="'+id+'">Guardar mesmo assim</button><button class="btn full" data-act="skipDo" data-id="'+id+'">Pular este mês</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
 }
+/* ---------- onboarding ---------- */
+function avRaw(l,c){return '<span class="wp-avatar wp-avatar--'+c+'" aria-hidden="true">'+esc(l)+'</span>';}
+function obArt(n){
+  var pair='<span class="wp-pair">'+avRaw(S.me.name.charAt(0).toUpperCase()||'C','a')+avRaw('A','b')+'</span>';
+  if(n===0)return '<div class="card hero ob-art" style="display:grid;justify-items:center;gap:14px;padding:30px"><div style="width:92px;height:84px;color:var(--manteiga)">'+logoMark().replace('<svg ','<svg style="width:100%;height:100%" ')+'</div>'+pair+'</div>';
+  if(n===1)return '<div class="ob-art" style="display:grid;gap:10px"><div class="card" style="display:grid;gap:10px"><div class="row">'+pair+'<b style="font-family:var(--font-display)">Casamento</b><span class="pill info" style="margin-left:auto">Conjunta</span></div><div class="row between"><span class="num">R$ 23.000 <span class="sub">de R$ 50.000</span></span><span class="sub">R$ 3.500/mês</span></div><div class="bar"><i style="width:46%"></i></div></div><div class="card" style="display:grid;gap:10px"><div class="row">'+avRaw(S.me.name.charAt(0).toUpperCase()||'C','a')+'<b style="font-family:var(--font-display)">Reserva pessoal</b><span class="pill info" style="margin-left:auto">Individual</span></div><div class="bar"><i style="width:12%"></i></div></div></div>';
+  if(n===2)return '<div class="card ob-art" style="display:grid;gap:12px"><span class="sub">Em quais meses eu guardo</span><div class="mgrid">'+MES.map(function(m,i){return '<button class="'+(i%2===0?'on':'')+'" tabindex="-1">'+m+'</button>';}).join('')+'</div><div class="row"><span class="pill warn icon" aria-hidden="true"></span><span class="sub">Lembrete só nos meses marcados</span></div><div class="btn sm ghost" style="justify-self:start;min-height:30px">Não vou guardar esse mês</div></div>';
+  if(n===3)return '<div class="ob-kinds ob-art">'+Object.keys(KINDS).map(function(id){return '<div><span class="wp-avatar wp-avatar--juntos" style="width:48px;height:48px">'+ICON[KINDS[id].icon]+'</span>'+KINDS[id].n.replace(' de emergência','').replace(' ou reforma','')+'</div>';}).join('')+'</div>';
+  if(n===4)return '<div class="card ob-art" style="display:grid;gap:4px"><div class="li">'+avRaw('A','b')+'<div class="grow"><b>Amor</b><small>Conectado</small></div><span class="pill ok">Conectado</span></div><div class="li">'+avRaw(S.me.name.charAt(0).toUpperCase()||'C','a')+'<div class="grow"><b>Salário dia '+S.me.salaryDay+'</b><small>Lembrete mensal</small></div><span class="pill info">Perfil</span></div><div class="row" style="padding-top:8px"><span class="wp-avatar" style="background:#F3EFDF;color:#14110E;width:30px;height:30px"></span><span class="wp-avatar" style="background:#0B0B0C;color:#F3EFDF;width:30px;height:30px"></span><span class="wp-avatar" style="background:#0E1766;color:#F3EFDF;width:30px;height:30px"></span><span class="sub">Escolha a cor do app</span></div></div>';
+  return '';
+}
+var OB=[
+  {t:'Dois no mesmo plano',p:'O WPlan ajuda vocês a guardar dinheiro juntos para os sonhos de vocês: casamento, viagens, casa e o que mais vier. O W é de <b>Wedding</b>. Em um minuto mostramos como tudo funciona.',l:[]},
+  {t:'Caixinhas: um cofre para cada sonho',p:'Uma caixinha guarda o dinheiro de um objetivo, com meta, valor de cada guardo e prazo.',l:['<b>Conjunta:</b> vocês dois guardam na mesma caixinha, cada um com o seu valor.','<b>Individual:</b> só você vê e guarda.','Na aba <b>Caixinhas</b> você vê quanto já guardou, quanto falta e a previsão de quando a meta fecha.']},
+  {t:'Guardar sem pesar no mês',p:'O app se adapta à sua rotina, sem cobrança.',l:['<b>Meses de guardo:</b> escolha em quais meses você guarda em cada caixinha, e os lembretes só aparecem nesses meses.','<b>Dia do salário:</b> todo mês, nesse dia, o app lembra de registrar o que você guardou.','<b>Não vou guardar esse mês:</b> mostra quanto a meta se afasta, sem culpa, e avisa a outra pessoa.']},
+  {t:'Metas: planejar antes de gastar',p:'Viagem, casamento, casa, carro, reserva de emergência ou uma meta livre. Cada tipo já vem com as abas certas.',l:['<b>Benchs:</b> guarde opções com foto, link e preço e compare.','<b>Previsão:</b> só o que vocês escolhem entra no custo total, em qualquer moeda.','<b>Vínculo:</b> ligue a meta a uma caixinha e veja quanto guardar por mês até o prazo.']},
+  {t:'Conexões, perfil e cores',p:'Tudo que é de vocês dois fica fácil de combinar.',l:['Em <b>Conexões</b>, adicione quem guarda com você e dê apelidos. Depois é só convidar para uma caixinha.','No <b>Perfil</b>: seu nome, dia do salário, lembrete mensal e a cor do app (Off-white, Preto ou Azul).','Você pode rever esta introdução quando quiser, em Perfil.']},
+  {t:'Vamos começar',p:'Conte o básico para o app falar com você.',l:[]}
+];
+function renderOnb(){
+  var el=$('#onb');if(!el)return;
+  var open=!S.me.onboarded||ui.obReplay||ui.obNote;
+  el.className=open?'on':'';if(!open){el.innerHTML='';return;}
+  if(ui.obNote){
+    el.innerHTML='<div class="ob-top">'+logo()+'<span></span></div><div class="ob-body"><div class="card hero ob-art" style="display:grid;justify-items:center;gap:10px;padding:30px"><div style="width:92px;height:84px;color:var(--manteiga)">'+logoMark().replace('<svg ','<svg style="width:100%;height:100%" ')+'</div><span style="font-family:var(--font-display);font-weight:800;font-size:22px;letter-spacing:.02em"><span style="color:var(--manteiga)">W</span> de Wedding</span></div>'+
+      '<h1>Afinal, por que WPlan?</h1><p style="font-size:17px;line-height:1.5"><b>Simples!</b> Tudo surgiu pensando no planejamento pra gente casar.</p><p style="font-size:17px;line-height:1.5">Você é meu bem mais precioso, Sandoca, e nós iremos fazer dar certo nosso futuro.</p><p style="font-size:17px;line-height:1.5">A vida é linda com você <span style="display:inline-block;width:20px;height:20px;vertical-align:-3px;color:var(--pessoa-b)">'+ICON.heart.replace('class="i"','class="i" style="width:100%;height:100%;fill:currentColor"')+'</span></p></div>'+
+      '<div class="ob-foot"><button class="btn pri full" data-act="obEnter">Entrar no WPlan</button></div>';
+    return;
+  }
+  var n=ui.ob||0,last=n===OB.length-1,o=OB[n],h;
+  h='<div class="ob-top">'+logo()+(last?'<span></span>':'<button class="btn sm ghost" data-act="obSkip">Pular</button>')+'</div><div class="ob-body">'+obArt(n)+'<h1>'+o.t+'</h1><p>'+o.p+'</p>'+(o.l.length?'<ul class="ob-list">'+o.l.map(function(x){return '<li><span>'+x+'</span></li>';}).join('')+'</ul>':'');
+  if(last){
+    h+='<label class="f">Como podemos chamar você?<input type="text" id="ob-name" value="'+esc(S.me.name)+'" autocomplete="off"></label>'+
+      '<div class="card" style="display:grid;gap:10px"><b>Em que dia você recebe o salário?</b><span class="sub">Nesse dia, todo mês, o app lembra de registrar o que você guardou.</span><div class="stepper"><button data-act="obSal" data-id="-1" aria-label="Dia anterior">−</button><b>'+S.me.salaryDay+'</b><button data-act="obSal" data-id="1" aria-label="Próximo dia">+</button></div></div>';
+  }
+  h+='</div><div class="ob-foot"><div class="ob-dots" aria-hidden="true">'+OB.map(function(_,i){return '<i class="'+(i===n?'on':'')+'"></i>';}).join('')+'</div>';
+  if(last){
+    h+=ui.obReplay?'<button class="btn pri full" data-act="obFinish" data-id="keep">Concluir</button>':'<button class="btn pri full" data-act="obFinish" data-id="demo">Explorar com exemplos</button><button class="btn full" data-act="obFinish" data-id="empty">Começar do zero</button>';
+    h+='<button class="btn full ghost" data-act="obBack">Voltar</button>';
+  }else h+='<div class="row">'+(n>0?'<button class="btn" style="flex:0 0 auto" data-act="obBack">Voltar</button>':'')+'<button class="btn pri" style="flex:1" data-act="obNext">Próximo</button></div>';
+  el.innerHTML=h+'</div>';
+}
+function tipsCard(){
+  if(S.me.tipsHidden)return '';
+  var items=[['Criar uma caixinha',mine().length>0,'newbox'],['Conectar quem guarda com você',S.conns.length>0,'addConnSheet'],['Criar uma meta (viagem, casamento...)',S.trips.length>0,'goalNew'],['Registrar um guardo',S.boxes.some(function(b){return b.entries.some(function(e){return e.who==='me';});}),'saveSheet']];
+  var nd=items.filter(function(x){return x[1];}).length;if(nd===items.length)return '';
+  return '<div class="card tips" style="display:grid;gap:4px"><div class="row between"><h3>Primeiros passos</h3><span class="pill info">'+nd+'/'+items.length+'</span></div>'+items.map(function(x){return '<button class="li" data-act="'+x[2]+'"><span class="ck'+(x[1]?' on':'')+'" aria-hidden="true">'+(x[1]?'✓':'')+'</span><span class="grow"'+(x[1]?' style="text-decoration:line-through;color:var(--muted)"':'')+'>'+x[0]+'</span></button>';}).join('')+'<button class="btn sm ghost" style="justify-self:start" data-act="tipsHide">Dispensar</button></div>';
+}
 var SCREENS={home:home,box:boxScreen,new:newScreen,conns:connsScreen,profile:profileScreen,trips:tripsScreen,trip:tripScreen,tnew:tnewScreen};
 
 /* ---------- sheets ---------- */
@@ -777,6 +849,7 @@ function render(){
   $('#tabs').style.display=root?'flex':'none';
   $('#tabs').innerHTML=[['home','Caixinhas','box'],['trips','Metas','target'],['conns','Conexões','users'],['profile','Perfil','user']].map(function(t){return '<button data-act="tab" data-t="'+t[0]+'" aria-current="'+(cur.n===t[0])+'">'+ICON[t[2]]+t[1]+'</button>';}).join('');
   dev();
+  renderOnb();
   save();
 }
 function dev(){
@@ -786,7 +859,7 @@ function dev(){
     '<label class="f">Data simulada<input type="date" id="simdate" value="'+fd(t)+'"></label>'+
     '<div class="row wrap"><button class="btn sm" data-act="plusmonth">+1 mês</button><button class="btn sm" data-act="simsal">Ir para o dia do salário</button><button class="btn sm" data-act="simreal">Voltar para hoje</button></div>'+
     '<div class="seg" role="group" aria-label="Tema">'+[['auto','Auto'],['day','Off-white'],['black','Preto'],['night','Azul']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
-    '<button class="btn full" data-act="simpskip">Simular: a outra pessoa pulou o mês</button><button class="btn full" data-act="accept">Simular aceite do convite pendente</button><button class="btn full ghost" data-act="reset">Restaurar dados de exemplo</button></div>'+
+    '<button class="btn full" data-act="obReplay">Ver introdução (primeiro acesso)</button><button class="btn full" data-act="simpskip">Simular: a outra pessoa pulou o mês</button><button class="btn full" data-act="accept">Simular aceite do convite pendente</button><button class="btn full ghost" data-act="reset">Restaurar dados de exemplo</button></div>'+
     '<div class="note">Fluxos para testar: criar caixinha conjunta e convidar, dar apelido a uma conexão, registrar guardos pela notificação, mudar o dia do salário no perfil, abrir as metas de exemplo (viagem, casamento e reserva), escolher um bench, trocar a capa e ajustar a meta da caixinha.</div>';
 }
 
@@ -796,6 +869,22 @@ function tab(n){stack=[{n:n}];render();$('#view').scrollTop=0;}
 function newDraft(){return {type:'joint',name:'',goal:'',monthly:'',deadline:'',color:COLORS[2],invite:[],months:MALL.slice()};}
 var ACT={
   tab:function(e){tab(e.dataset.t);},
+  obNext:function(){ui.ob=Math.min(OB.length-1,(ui.ob||0)+1);renderOnb();$('#onb .ob-body').scrollTop=0;},
+  obBack:function(){ui.ob=Math.max(0,(ui.ob||0)-1);renderOnb();},
+  obSkip:function(){ui.ob=OB.length-1;renderOnb();},
+  obSal:function(e){S.me.salaryDay=Math.min(31,Math.max(1,S.me.salaryDay+(+e.dataset.id)));renderOnb();save();},
+  obReplay:function(){ui.ob=0;ui.obReplay=true;renderOnb();},
+  obFinish:function(e){
+    var v=($('#ob-name')||{}).value;if(v&&v.trim())S.me.name=v.trim();
+    if(e.dataset.id==='empty'){S.boxes=[];S.trips=[];S.conns=[];S.notices=[];}
+    var first=!S.me.onboarded;
+    S.me.onboarded=true;ui.obReplay=false;ui.ob=0;stack=[{n:'home'}];
+    if(first)ui.obNote=true;
+    render();if(!first)toast(e.dataset.id==='empty'?'Tudo pronto. Crie a primeira caixinha.':'Tudo pronto.');
+  },
+  obEnter:function(){ui.obNote=false;render();toast('Tudo pronto.');},
+  tipsHide:function(){S.me.tipsHidden=true;render();},
+  goalNew:function(){stack=[{n:'trips'}];ui.tdraft={kind:null};go('tnew');},
   theme:function(e){S.theme=e.dataset.id;render();},
   back:function(){if(stack.length>1)stack.pop();render();},
   open:function(e){go('box',e.dataset.id);},
@@ -938,7 +1027,7 @@ var ACT={
     closeSheet();render();
   },
   syncGoal:function(e){var t=trip(e.dataset.id),b=boxOf(t);b.goal=Math.max(100,Math.ceil(tripCalc(t).total/10)*10);render();toast('Meta da caixinha ajustada.');},
-  reset:function(){S=seed();ui.draft=null;stack=[{n:'home'}];closeSheet();hideNotif();render();toast('Dados de exemplo restaurados.');}
+  reset:function(){S=seed();S.me.onboarded=true;ui.draft=null;stack=[{n:'home'}];closeSheet();hideNotif();render();toast('Dados de exemplo restaurados.');}
 };
 document.addEventListener('click',function(ev){
   var b=ev.target.closest('[data-act]');if(!b||!ACT[b.dataset.act])return;
@@ -957,7 +1046,7 @@ document.addEventListener('change',function(ev){
   else if(el.id==='ncover-file'&&el.files[0]){readImg(el.files[0],900,function(u){ui.tdraft.cover=u;render();});}
   else if(el.id==='photo-file'&&el.files[0]){readImg(el.files[0],600,function(u){ui.photo=u;var pv=$('#i-prev');if(pv)pv.style.backgroundImage='url('+u+')';});}
 });
-document.addEventListener('input',function(ev){var el=ev.target;if(el.dataset&&el.dataset.draft&&ui.draft){ui.draft[el.dataset.draft]=el.value;}
+document.addEventListener('input',function(ev){var el=ev.target;if(el.id==='ob-name'&&el.value.trim()){S.me.name=el.value.trim();}if(el.dataset&&el.dataset.draft&&ui.draft){ui.draft[el.dataset.draft]=el.value;}
   if(el.dataset&&el.dataset.tdraft&&ui.tdraft){ui.tdraft[el.dataset.tdraft]=el.value;}});
 render();
 })();
