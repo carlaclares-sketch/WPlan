@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nossos Planos 2027</title>
+<meta name="claude:search" content="Painel de planejamento financeiro para um casal: acompanha a poupança de três metas (casamento, viagem ao Rio de Janeiro e uma viagem internacional), mostra o progresso, projeta quando cada meta será atingida e simula aportes mensais. Compara destinos (Chile, Bolívia, Argentina) por custo, clima e facilidade. Parece um app de cofrinho de metas ou controle de poupança.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600;700&display=swap">
+<style id="css">
+:root{
+  /* layout: cabeçalho com abas, conteúdo em grade de cartões, resumo antes do detalhe */
+  --bg:#f1f4f1; --surface:#ffffff; --surface2:#f6f8f6; --ink:#13232b; --muted:#566870; --line:#dae1dc;
+  --accent:#14304a; --on-accent:#ffffff; --proj:#d9692f;
+  --good:#1c7d45; --good-bg:#e0f2e6; --warn:#8f6209; --warn-bg:#faefcf; --bad:#b0372b; --bad-bg:#fbe2de;
+  --f-display:'Bricolage Grotesque',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --f-body:'Figtree',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#0d171c; --surface:#15232a; --surface2:#1a2a32; --ink:#e7eef0; --muted:#9db0b7; --line:#273a43;
+    --accent:#e7eef0; --on-accent:#0d171c; --proj:#f0975d;
+    --good:#5fcf8c; --good-bg:#16352412; --warn:#e8b955; --warn-bg:#3a2e12; --bad:#ff8a7c; --bad-bg:#40201c;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#0d171c; --surface:#15232a; --surface2:#1a2a32; --ink:#e7eef0; --muted:#9db0b7; --line:#273a43;
+  --accent:#e7eef0; --on-accent:#0d171c; --proj:#f0975d;
+  --good:#5fcf8c; --good-bg:#17382a; --warn:#e8b955; --warn-bg:#3a2e12; --bad:#ff8a7c; --bad-bg:#40201c;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+p{margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--proj);outline-offset:2px;border-radius:6px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 56px}
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px;padding:22px 0 14px}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:34px;height:34px;border-radius:50%;background:conic-gradient(from 200deg,#d04f7c,#e0901f,#2f8fd8,#d04f7c);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:8px;border-radius:50%;background:var(--bg)}
+.brand h1{font-size:22px;line-height:1.1}
+.brand p{color:var(--muted);font-size:14px}
+nav{display:flex;gap:4px;overflow-x:auto;max-width:100%;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:999px}
+nav a{white-space:nowrap;text-decoration:none;color:var(--muted);font-weight:600;font-size:14px;padding:8px 14px;border-radius:999px}
+nav a:hover{color:var(--ink)}
+nav a[aria-current="page"]{background:var(--accent);color:var(--on-accent)}
+main{display:grid;gap:16px;margin-top:6px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.grid2{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;min-width:0}
+.card>h2{font-size:18px;margin-bottom:4px}
+.sub{color:var(--muted);font-size:14px}
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;background:var(--warn-bg);color:var(--ink);border:1px solid var(--line);border-left:5px solid var(--proj);border-radius:12px;padding:12px 16px;margin-top:4px;font-size:14px}
+.btn{color:var(--ink);cursor:pointer;border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600;font-size:14px}
+.btn:hover{border-color:var(--muted)}
+.btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.pill.ok,.pill.done{background:var(--good-bg);color:var(--good)}
+.pill.close{background:var(--warn-bg);color:var(--warn)}
+.pill.behind{background:var(--bad-bg);color:var(--bad)}
+.pill.info{background:var(--surface2);color:var(--muted);border:1px solid var(--line)}
+/* hero */
+.hero{display:grid;gap:18px}
+.hero .big{font-family:var(--f-display);font-weight:700;font-size:clamp(34px,6vw,52px);line-height:1;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.hero .big small{font-family:var(--f-body);font-weight:500;font-size:16px;color:var(--muted);letter-spacing:0;margin-left:6px}
+.stack{display:flex;height:16px;border-radius:999px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.stack i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--muted)}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.tiles{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.tile{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:2px}
+.tile span{font-size:13px;color:var(--muted)}
+.tile b{font-family:var(--f-display);font-size:24px;font-variant-numeric:tabular-nums}
+.tile small{font-size:12px;color:var(--muted)}
+/* goals */
+.goal{border-top:5px solid var(--c);display:grid;gap:12px;align-content:start}
+.goal-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.goal-h h3{font-size:18px}
+.goal .big{font-family:var(--f-display);font-weight:700;font-size:28px;font-variant-numeric:tabular-nums}
+.goal .big small{font-family:var(--f-body);font-weight:500;font-size:14px;color:var(--muted)}
+.bar{height:12px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--c,var(--accent));border-radius:999px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:14px}
+dt{color:var(--muted)}
+dd{margin:0;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+ul.clean{margin:0;padding:0;list-style:none;display:grid;gap:10px}
+ul.clean li{padding-left:16px;position:relative;font-size:15px}
+ul.clean li::before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:2px;background:var(--proj)}
+/* chart */
+#chart{width:100%;min-height:280px}
+#chart svg{display:block;width:100%;height:auto}
+#chart .gl{stroke:var(--line);stroke-width:1}
+#chart text{fill:var(--muted);font-size:11.5px;font-family:var(--f-body)}
+#chart text.val{fill:var(--ink);font-weight:700;font-size:12px}
+.key{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--muted);margin:8px 0 4px}
+.key span::before{content:"";display:inline-block;width:22px;height:0;border-top:3px solid var(--k);margin-right:7px;vertical-align:3px}
+.key .dash::before{border-top-style:dashed}
+.key .dot::before{border-top-style:dotted}
+/* forms */
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));align-items:end}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--muted);font-weight:600}
+input[type=text],input[type=number],input[type=date],select,textarea{width:100%;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:9px 11px;font-size:15px;color:var(--ink);min-width:0}
+input[type=range]{width:100%;accent-color:var(--proj)}
+.split{display:grid;gap:10px}
+.split .who{display:grid;grid-template-columns:90px 1fr auto;gap:10px;align-items:center;font-size:14px}
+/* monthly bars */
+.plot{position:relative;height:150px;display:flex;align-items:flex-end;gap:6px;border-bottom:1px solid var(--line);padding-top:8px}
+.mcol{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:stretch;height:100%}
+.mcol .st{display:flex;flex-direction:column-reverse;border-radius:5px 5px 0 0;overflow:hidden}
+.mcol .st i{display:block}
+.need{position:absolute;left:0;right:0;border-top:2px dashed var(--proj);pointer-events:none}
+.need span{position:absolute;right:0;top:-20px;font-size:11px;color:var(--proj);font-weight:700;background:var(--surface);padding:0 4px}
+.mlab{display:flex;gap:6px;margin-top:6px}
+.mlab span{flex:1;text-align:center;font-size:11px;color:var(--muted);min-width:0}
+.hist{display:grid;gap:0}
+.hist h3{font-size:14px;color:var(--muted);font-family:var(--f-body);font-weight:700;margin:16px 0 4px;display:flex;justify-content:space-between}
+.hrow{display:grid;grid-template-columns:62px 1fr auto auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.hrow .chip{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.hrow .chip b{width:9px;height:9px;border-radius:3px;display:inline-block}
+.hrow small{color:var(--muted);display:block}
+.num{font-variant-numeric:tabular-nums;font-weight:700}
+.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:18px;line-height:1;padding:4px 8px;border-radius:8px}
+.x:hover{color:var(--bad);background:var(--bad-bg)}
+/* plan editor */
+.geditor{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));padding:14px 0;border-top:1px solid var(--line);align-items:end}
+.geditor:first-of-type{border-top:0}
+.geditor .nm{grid-column:1/-1;display:flex;align-items:center;gap:10px}
+.sw{width:14px;height:14px;border-radius:4px;flex:none}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+th{color:var(--muted);font-weight:600;font-size:12px;border-top:0}
+td.r,th.r{text-align:right}
+.scroll{overflow-x:auto}
+/* trips */
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;cursor:pointer;width:34px;height:32px;font-weight:700;color:var(--muted);border-right:1px solid var(--line)}
+.seg button:last-child{border-right:0}
+.seg button.on{background:var(--accent);color:var(--on-accent)}
+.rank{display:grid;gap:8px}
+.rank .rr{display:grid;grid-template-columns:100px 1fr 48px;gap:10px;align-items:center;font-size:14px}
+.rank .track{height:14px;background:var(--surface2);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.rank .track i{display:block;height:100%;background:var(--accent)}
+.rank .rr:first-child .track i{background:var(--proj)}
+.weights{display:grid;gap:8px}
+.weights .wr{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 12px;font-size:14px}
+.dest{display:grid;gap:14px;align-content:start}
+.dest.chosen{border-color:var(--proj);box-shadow:0 0 0 2px var(--proj) inset}
+.dest-h{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.dest-h h3{font-size:22px}
+.score{font-family:var(--f-display);font-weight:700;font-size:34px;line-height:1;text-align:right;font-variant-numeric:tabular-nums}
+.score small{display:block;font-family:var(--f-body);font-size:11px;font-weight:600;color:var(--muted)}
+.rat{display:grid;gap:6px}
+.rat .rt{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px}
+.brow{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;font-size:14px}
+.brow input{text-align:right;padding:6px 9px}
+.btotal{display:flex;justify-content:space-between;font-weight:700;border-top:1px solid var(--line);padding-top:8px}
+.note{font-size:13px;color:var(--muted);background:var(--surface2);border-radius:10px;padding:9px 12px}
+.tl{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.tl li{display:grid;grid-template-columns:96px 1fr auto;gap:12px;padding:11px 0;border-top:1px solid var(--line);align-items:start;font-size:14px}
+.tl li:first-child{border-top:0}
+.tl .d{font-weight:700;font-variant-numeric:tabular-nums}
+.tl li.past{opacity:.5}
+.tl li.next .d{color:var(--proj)}
+.tl small{display:block;color:var(--muted)}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;min-height:120px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--accent);color:var(--on-accent);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px);z-index:10}
+#toast.on{opacity:1}
+@media (max-width:520px){
+  .hrow{grid-template-columns:50px 1fr auto}
+  .hrow .x{grid-column:3;grid-row:1}
+  .hrow .num{grid-column:2;grid-row:2}
+  .tl li{grid-template-columns:78px 1fr}
+  .tl li .pill{display:none}
+  .rank .rr{grid-template-columns:76px 1fr 40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap"><div id="app"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script id="state" type="application/json">null</script>
+<script id="main">
+(function(){
+'use strict';
+var DAY=864e5, MO=30.4375;
+var $=function(s,r){return (r||document).querySelector(s);};
+var esc=function(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var nf=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+var brl=function(n){return nf.format(Math.round(n));};
+var MES=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+var pd=function(s){var p=s.split('-').map(Number);return new Date(p[0],p[1]-1,p[2]);};
+var pad=function(n){return String(n).padStart(2,'0');};
+var fd=function(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());};
+var fdate=function(d){d=typeof d==='string'?pd(d):d;return d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear();};
+var fmon=function(d){return MES[d.getMonth()]+'/'+String(d.getFullYear()).slice(2);};
+var addM=function(d,i){return new Date(d.getFullYear(),d.getMonth()+i,d.getDate());};
+var sum=function(a,f){return a.reduce(function(s,x){return s+f(x);},0);};
+var today=new Date();today.setHours(0,0,0,0);
+var TABS=[['visao','Visão geral'],['aportes','Aportes'],['plano','Plano'],['viagens','Viagens'],['ajustes','Ajustes']];
+var PALETTE=['#8a5cd0','#2fa38a','#c9a227','#d0604f'];
+var BL={voo:'Passagens (2 pessoas)',hosp:'Hospedagem',alim:'Alimentação',passeios:'Passeios e ingressos',seguro:'Seguro viagem',extras:'Extras e imprevistos'};
+
+/* ---------- dados de exemplo ---------- */
+function seed(){
+  var dep=[],n=0;
+  function add(date,goalId,who,amount){dep.push({id:'d'+(++n),date:date,goalId:goalId,who:who,amount:amount,note:''});}
+  var W=[1800,2000,2200,2000,2400,2500,2500],R=[100,150,100,150,200,150,150],I=[150,200,150,200,300,250,250];
+  for(var i=0;i<7;i++){
+    var mm=pad(6+i),h=Math.round(W[i]/2);
+    add('2026-'+mm+'-05','casamento','a',h);
+    add('2026-'+mm+'-06','casamento','b',W[i]-h);
+    add('2026-'+mm+'-05','rio',i%2?'b':'a',R[i]);
+    add('2026-'+mm+'-06','intl',i%2?'a':'b',I[i]);
+  }
+  return {
+    v:1,demo:true,
+    names:{a:'Eu',b:'Esposa'},
+    settings:{rate:0,planStart:'2026-06-01'},
+    goals:[
+      {id:'casamento',base:1,name:'Casamento',target:50000,deadline:'2027-12-01',initial:2000,color:'#d04f7c'},
+      {id:'rio',base:1,name:'Rio de Janeiro',target:2000,deadline:'2027-06-25',initial:0,color:'#e0901f'},
+      {id:'intl',base:1,name:'Viagem internacional',target:8000,deadline:'2027-11-30',initial:0,color:'#2f8fd8'}
+    ],
+    deposits:dep,
+    trips:{
+      rio:{start:'2027-07-03',nights:7,budget:[['Hospedagem',800],['Alimentação',600],['Combustível e pedágios',350],['Passeios',150],['Extras',100]]},
+      intl:{start:'2027-12-06',nights:8,chosen:null}
+    },
+    criteria:[{id:'custo',name:'Cabe no orçamento',w:5},{id:'clima',name:'Clima em dezembro',w:3},{id:'acesso',name:'Facilidade de chegar',w:3},{id:'uau',name:'Experiência marcante',w:4},{id:'docs',name:'Documentos e saúde',w:2}],
+    dests:[
+      {id:'chile',base:1,name:'Chile',roteiro:'Santiago e Valparaíso, com um dia em vinícola do Vale do Maipo.',clima:'Verão seco e ensolarado. Boa época para cidade e costa.',
+        rating:{custo:2,clima:5,acesso:4,uau:4,docs:5},budget:{voo:4600,hosp:1800,alim:1400,passeios:900,seguro:300,extras:650}},
+      {id:'bolivia',base:1,name:'Bolívia',roteiro:'La Paz e Salar de Uyuni (tour de 3 dias).',clima:'Dezembro é época de chuvas no altiplano: o Salar costuma ter o efeito espelho, mas passeios podem ser cancelados. La Paz fica a mais de 3.600 m de altitude.',
+        rating:{custo:5,clima:2,acesso:3,uau:5,docs:2},budget:{voo:3900,hosp:800,alim:700,passeios:1700,seguro:300,extras:500}},
+      {id:'argentina',base:1,name:'Argentina',roteiro:'Buenos Aires e Mendoza (ou Bariloche, se sobrar orçamento).',clima:'Verão. Quente em Buenos Aires e Mendoza; Bariloche tem dias amenos e é muito procurada no fim do ano.',
+        rating:{custo:3,clima:4,acesso:5,uau:4,docs:5},budget:{voo:3500,hosp:1900,alim:1500,passeios:800,seguro:300,extras:300}}
+    ]
+  };
+}
+
+/* ---------- estado e persistência ---------- */
+var state=load();
+var ui={confirm:null,sim:null,backup:false};
+function load(){
+  try{var t=$('#state').textContent.trim();if(t&&t!=='null'){var s=JSON.parse(t);if(s&&s.goals)return s;}}catch(e){}
+  try{var l=localStorage.getItem('planos2027');if(l){var s2=JSON.parse(l);if(s2&&s2.goals)return s2;}}catch(e){}
+  return seed();
+}
+var capP=null;
+try{if(window.claude&&claude.use){capP=Promise.race([claude.use('artifact'),new Promise(function(r){setTimeout(function(){r(null);},4000);})]).catch(function(){return null;});}}catch(e){capP=null;}
+var saveT=null;
+function save(){
+  clearTimeout(saveT);
+  saveT=setTimeout(async function(){
+    var cap=capP?await capP:null;
+    if(cap){
+      try{await cap.publish(buildDoc());}
+      catch(e){
+        var c=String((e&&(e.code||e.message))||'');
+        if(c.indexOf('conflict')>-1)return;
+        toast(c.indexOf('not_')>-1?'Esta página está somente para leitura. Peça acesso de edição ao dono.':'Não foi possível salvar agora. Tente de novo em instantes.');
+        state=load();render();
+      }
+    }else{try{localStorage.setItem('planos2027',JSON.stringify(state));}catch(e2){}}
+  },900);
+}
+function buildDoc(){
+  var head=[].slice.call(document.head.querySelectorAll('meta[charset],meta[name=viewport],title,meta[name="claude:search"],link[rel=preconnect],link[rel=stylesheet]')).map(function(e){return e.outerHTML;}).join('\n');
+  var st=JSON.stringify(state).replace(/</g,'\\u003c');
+  return '<!DOCTYPE html>\n<html lang="pt-BR">\n<head>\n'+head+'\n<style id="css">'+$('#css').textContent+'</style>\n</head>\n<body>\n<div class="wrap"><div id="app"></div></div>\n<div id="toast" role="status" aria-live="polite"></div>\n<script id="state" type="application/json">'+st+'<\/script>\n<script id="main">'+$('#main').textContent+'<\/script>\n</body>\n</html>';
+}
+var toastT=null;
+function toast(m){var t=$('#toast');t.textContent=m;t.className='on';clearTimeout(toastT);toastT=setTimeout(function(){t.className='';},3200);}
+function commit(){save();render();}
+
+/* ---------- cálculos ---------- */
+var mr=function(){return Math.pow(1+(+state.settings.rate||0)/100,1/12)-1;};
+function goalSaved(g){return g.initial+sum(state.deposits.filter(function(d){return d.goalId===g.id&&pd(d.date)<=today;}),function(d){return d.amount;});}
+function pace(g){
+  var cutoff=today.getTime()-90*DAY;
+  var ds=state.deposits.filter(function(d){return d.goalId===g.id&&pd(d.date)<=today;});
+  if(!ds.length)return 0;
+  var first=Math.min.apply(null,ds.map(function(d){return pd(d.date).getTime();}));
+  var from=Math.max(cutoff,first);
+  var months=Math.max(1,(today.getTime()-from)/DAY/MO);
+  return sum(ds.filter(function(d){return pd(d.date).getTime()>=from;}),function(d){return d.amount;})/months;
+}
+function balAt(g,mm){var r=mr(),gr=Math.pow(1+r,mm);return goalSaved(g)*gr+pace(g)*(r?(gr-1)/r:mm);}
+function info(g){
+  var saved=goalSaved(g),dl=pd(g.deadline),m=(dl-today)/DAY/MO,r=mr();
+  var gr=Math.pow(1+r,Math.max(m,0)),af=m<=0?0:(r?(gr-1)/r:m);
+  var rem=Math.max(0,g.target-saved);
+  var need=rem===0?0:(m<=0?rem:Math.max(0,(g.target-saved*gr)/af));
+  var p=pace(g),proj=m<=0?saved:saved*gr+p*af;
+  var status=saved>=g.target?'done':proj>=g.target?'ok':proj>=g.target*0.9?'close':'behind';
+  var done=null;
+  if(saved>=g.target)done=today;
+  else if(p>0||r>0){var b=saved;for(var i=1;i<=240;i++){b=b*(1+r)+p;if(b>=g.target){done=addM(today,i);break;}}}
+  return {g:g,saved:saved,pct:Math.min(100,saved/g.target*100),rem:rem,m:m,need:need,p:p,proj:proj,status:status,done:done,days:Math.round((dl-today)/DAY)};
+}
+var STL={done:'Meta batida',ok:'No ritmo',close:'Quase no ritmo',behind:'Abaixo do ritmo'};
+function simulate(S){
+  var G=state.goals,r=mr(),bal={},atDl={},done={};
+  G.forEach(function(g){bal[g.id]=goalSaved(g);atDl[g.id]=bal[g.id];if(bal[g.id]>=g.target-0.5)done[g.id]=today;});
+  for(var i=1;i<=120;i++){
+    var when=addM(today,i);
+    G.forEach(function(g){bal[g.id]*=1+r;});
+    var left=S;
+    for(var pass=0;pass<3&&left>0.01;pass++){
+      var open=G.filter(function(g){return bal[g.id]<g.target-0.01;});
+      if(!open.length)break;
+      var w=open.map(function(g){var mm=Math.max(0.5,(pd(g.deadline)-when)/DAY/MO);return (g.target-bal[g.id])/mm;});
+      var ws=sum(w,function(x){return x;}),spent=0;
+      open.forEach(function(g,k){var put=Math.min(left*w[k]/ws,g.target-bal[g.id]);bal[g.id]+=put;spent+=put;});
+      left-=spent;
+    }
+    G.forEach(function(g){
+      if(done[g.id]===undefined&&bal[g.id]>=g.target-0.5)done[g.id]=when;
+      if(when<=pd(g.deadline))atDl[g.id]=bal[g.id];
+    });
+  }
+  var rows=G.map(function(g){return {g:g,atDl:atDl[g.id],ok:atDl[g.id]>=g.target-0.5,done:done[g.id]||null};});
+  return {rows:rows,allOk:rows.every(function(x){return x.ok;})};
+}
+function minMonthly(){
+  if(simulate(0).allOk)return 0;
+  var lo=0,hi=100000;
+  if(!simulate(hi).allOk)return Infinity;
+  for(var i=0;i<22;i++){var mid=(lo+hi)/2;if(simulate(mid).allOk)hi=mid;else lo=mid;}
+  return Math.ceil(hi/10)*10;
+}
+function scoreOf(d){
+  var C=state.criteria,ws=sum(C,function(c){return c.w;})||1;
+  return Math.round(sum(C,function(c){return c.w*(d.rating[c.id]||3);})/(5*ws)*100);
+}
+var destTotal=function(d){return sum(Object.keys(BL),function(k){return +d.budget[k]||0;});};
+
+/* ---------- visão geral ---------- */
+function header(t){
+  return '<header class="top"><div class="brand"><span class="mark" aria-hidden="true"></span><div><h1>Nossos Planos 2027</h1><p>'+esc(state.names.a)+' e '+esc(state.names.b)+'</p></div></div><nav aria-label="Seções">'+
+    TABS.map(function(x){return '<a href="#'+x[0]+'"'+(x[0]===t?' aria-current="page"':'')+'>'+x[1]+'</a>';}).join('')+'</nav></header>';
+}
+function banner(){
+  if(!state.demo)return '';
+  if(ui.confirm==='reset')return '<div class="banner"><div><strong>Apagar os dados de exemplo?</strong> Os aportes de exemplo somem e o saldo inicial das metas volta a zero.</div><div class="row"><button class="btn bad" data-act="reset-yes">Apagar e começar</button><button class="btn" data-act="confirm-no">Cancelar</button></div></div>';
+  return '<div class="banner"><div><strong>Dados de exemplo.</strong> Os valores mostram como o painel funciona. Quando quiserem, comecem do zero e informem quanto já têm guardado.</div><button class="btn pri" data-act="reset-ask">Começar do zero</button></div>';
+}
+function visao(){
+  var I=state.goals.map(info),tot=sum(I,function(i){return i.g.target;}),saved=sum(I,function(i){return i.saved;});
+  var init=sum(I,function(i){return i.g.initial;});
+  var inMonth=sum(state.deposits.filter(function(d){var x=pd(d.date);return x.getFullYear()===today.getFullYear()&&x.getMonth()===today.getMonth()&&x<=today;}),function(d){return d.amount;});
+  var cur=sum(I,function(i){return i.p;}),min=minMonthly();
+  var allDone=I.every(function(i){return i.status==='done';});
+  var segs=I.map(function(i){return '<i style="width:'+(Math.min(i.saved,i.g.target)/tot*100).toFixed(2)+'%;background:'+i.g.color+'" title="'+esc(i.g.name)+'"></i>';}).join('');
+  var leg=I.map(function(i){return '<span><b style="background:'+i.g.color+'"></b>'+esc(i.g.name)+' '+brl(i.saved)+'</span>';}).join('');
+  var ins=[];
+  if(allDone)ins.push('Todas as metas foram batidas. Hora de comemorar e planejar o próximo sonho.');
+  else{
+    if(!isFinite(min))ins.push('Mesmo guardando R$ 100 mil por mês as metas não fecham no prazo. Revisem valores e datas na aba Plano.');
+    else if(cur>=min)ins.push('Vocês guardam '+brl(cur)+' por mês e o mínimo para fechar tudo no prazo é '+brl(min)+'. Sobram '+brl(cur-min)+' por mês de folga.');
+    else ins.push('Para fechar as metas no prazo, o casal precisa guardar cerca de '+brl(min)+' por mês. O ritmo atual é '+brl(cur)+', então faltam '+brl(min-cur)+' por mês.');
+    var worst=I.filter(function(i){return i.status==='behind'||i.status==='close';}).sort(function(a,b){return (b.g.target-b.proj)-(a.g.target-a.proj);})[0];
+    if(worst)ins.push(esc(worst.g.name)+': no ritmo atual chega a '+brl(worst.proj)+' dos '+brl(worst.g.target)+' até o prazo. Para ficar em dia, são '+brl(worst.need)+' por mês nessa meta.');
+    var next=I.filter(function(i){return i.days>=0&&i.status!=='done';}).sort(function(a,b){return a.days-b.days;})[0];
+    if(next)ins.push('Próximo prazo: '+esc(next.g.name)+' em '+next.days+' dias ('+fdate(next.g.deadline)+'). Faltam '+brl(next.rem)+'.');
+  }
+  var gc=I.map(function(i){
+    var g=i.g;
+    return '<article class="card goal" style="--c:'+g.color+'"><div class="goal-h"><h3>'+esc(g.name)+'</h3><span class="pill '+i.status+'">'+STL[i.status]+'</span></div>'+
+      '<div class="big">'+brl(i.saved)+' <small>de '+brl(g.target)+'</small></div>'+
+      '<div class="bar" role="img" aria-label="'+Math.round(i.pct)+' por cento"><i style="width:'+i.pct.toFixed(1)+'%"></i></div>'+
+      '<dl><dt>Prazo</dt><dd>'+fdate(g.deadline)+(i.days>=0?' ('+i.days+' d)':' (passou)')+'</dd>'+
+      '<dt>Guardando</dt><dd>'+brl(i.p)+'/mês</dd>'+
+      '<dt>Precisa</dt><dd>'+brl(i.need)+'/mês</dd>'+
+      '<dt>Previsão</dt><dd>'+(i.done?(i.status==='done'?'concluída':fmon(i.done)):'sem previsão')+'</dd></dl></article>';
+  }).join('');
+  var ds=state.dests.slice().sort(function(a,b){return scoreOf(b)-scoreOf(a);});
+  var ch=state.dests.filter(function(d){return d.id===state.trips.intl.chosen;})[0];
+  var lead=ch||ds[0],ig=state.goals.filter(function(g){return g.id==='intl';})[0];
+  var dest='<section class="card"><h2>Viagem internacional</h2><p class="sub">'+(ch?'Destino escolhido':'Destino ainda em aberto. Líder pela sua pontuação')+'</p>'+
+    '<div class="row" style="margin:12px 0 8px"><b style="font-family:var(--f-display);font-size:26px">'+esc(lead.name)+'</b><span class="pill info">'+scoreOf(lead)+'/100</span></div>'+
+    '<p class="sub">Orçamento estimado '+brl(destTotal(lead))+(ig?(destTotal(lead)<=ig.target?' dentro da meta de '+brl(ig.target):', '+brl(destTotal(lead)-ig.target)+' acima da meta de '+brl(ig.target)):'')+'. Viagem prevista para '+fdate(state.trips.intl.start)+'.</p>'+
+    '<p style="margin-top:12px"><a href="#viagens" class="btn" style="text-decoration:none;display:inline-block">Comparar destinos</a></p></section>';
+  return '<section class="card hero"><div><p class="sub">Guardado até hoje nas '+I.length+' metas</p><div class="big">'+brl(saved)+'<small>de '+brl(tot)+' ('+Math.round(saved/tot*100)+'%)</small></div></div>'+
+    '<div class="stack" role="img" aria-label="Progresso total">'+segs+'</div><div class="legend">'+leg+'</div>'+
+    '<div class="tiles">'+
+    '<div class="tile"><span>Crescimento desde '+fmon(pd(state.settings.planStart))+'</span><b>+'+brl(saved-init)+'</b><small>em aportes</small></div>'+
+    '<div class="tile"><span>Aportes neste mês</span><b>'+brl(inMonth)+'</b><small>até hoje</small></div>'+
+    '<div class="tile"><span>Ritmo atual</span><b>'+brl(cur)+'</b><small>média mensal dos últimos 90 dias</small></div>'+
+    '<div class="tile"><span>Mínimo para fechar tudo</span><b>'+(isFinite(min)?brl(min):'—')+'</b><small>por mês, no prazo de cada meta</small></div></div></section>'+
+    '<div class="grid">'+gc+'</div>'+
+    '<section class="card"><h2>Rumo aos prazos</h2><p class="sub">Quanto devíamos ter, quanto temos e onde chegamos se o ritmo continuar.</p><div class="key"><span style="--k:var(--muted)" class="dash">Trajetória ideal</span><span style="--k:var(--ink)">Guardado</span><span style="--k:var(--proj)" class="dot">Projeção no ritmo atual</span></div><div id="chart"></div></section>'+
+    '<div class="grid2"><section class="card"><h2>Leitura do momento</h2><ul class="clean" style="margin-top:12px">'+ins.map(function(x){return '<li>'+x+'</li>';}).join('')+'</ul></section>'+dest+'</div>';
+}
+function niceStep(max){var raw=max/5,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p;return (f<=1?1:f<=2?2:f<=5?5:10)*p;}
+function drawChart(){
+  var el=$('#chart');if(!el)return;
+  var W=Math.max(300,el.clientWidth),H=280,L=52,R=16,T=16,B=28,G=state.goals;
+  var st=pd(state.settings.planStart);st.setDate(1);
+  var lastDl=Math.max.apply(null,G.map(function(g){return pd(g.deadline).getTime();}));
+  var t0=st.getTime(),t1=Math.max(lastDl,today.getTime()+30*DAY),tot=sum(G,function(g){return g.target;});
+  var step=niceStep(tot*1.1),ymax=step*Math.ceil(tot*1.08/step);
+  var X=function(t){return L+(t-t0)/(t1-t0)*(W-L-R);},Y=function(v){return T+(1-v/ymax)*(H-T-B);};
+  var ts=[];for(var d=new Date(st);d.getTime()<=t1;d=addM(d,1))ts.push(d.getTime());
+  ts.push(t1);G.forEach(function(g){ts.push(pd(g.deadline).getTime());});
+  ts=ts.filter(function(t,i,a){return t>=t0&&t<=t1&&a.indexOf(t)===i;}).sort(function(a,b){return a-b;});
+  var ideal=ts.map(function(t){return [t,sum(G,function(g){var e=pd(g.deadline).getTime(),f=e>t0?Math.min(1,Math.max(0,(t-t0)/(e-t0))):1;return g.initial+(g.target-g.initial)*f;})];});
+  var actAt=function(t){return sum(G,function(g){return g.initial;})+sum(state.deposits.filter(function(x){var y=pd(x.date).getTime();return y<=t&&y<=today.getTime();}),function(x){return x.amount;});};
+  var act=ts.filter(function(t){return t<today.getTime();}).map(function(t){return [t,actAt(t)];});act.push([today.getTime(),actAt(today.getTime())]);
+  var proj=[[today.getTime(),act[act.length-1][1]]];
+  ts.filter(function(t){return t>today.getTime();}).forEach(function(t){proj.push([t,sum(G,function(g){return balAt(g,(t-today.getTime())/DAY/MO);})]);});
+  var P=function(pts){return pts.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);}).join('');};
+  var s='<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" role="img" aria-label="Gráfico: guardado, trajetória ideal e projeção até o último prazo">';
+  for(var v=0;v<=ymax+1;v+=step){s+='<line class="gl" x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v).toFixed(1)+'" y2="'+Y(v).toFixed(1)+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4).toFixed(1)+'" text-anchor="end">'+(v===0?'0':v>=1000?(v/1000).toLocaleString('pt-BR')+' mil':v)+'</text>';}
+  var months=ts.filter(function(t,i){return new Date(t).getDate()===1;}),k=Math.max(1,Math.ceil(months.length/Math.floor((W-L-R)/52)));
+  months.forEach(function(t,i){if(i%k===0)s+='<text x="'+X(t).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle">'+fmon(new Date(t))+'</text>';});
+  if(act.length>1)s+='<path d="'+P(act)+'L'+X(today.getTime()).toFixed(1)+' '+Y(0)+'L'+X(act[0][0]).toFixed(1)+' '+Y(0)+'Z" fill="var(--accent)" opacity=".08"/>';
+  s+='<path d="'+P(ideal)+'" fill="none" stroke="var(--muted)" stroke-width="2" stroke-dasharray="6 5"/>';
+  s+='<path d="'+P(proj)+'" fill="none" stroke="var(--proj)" stroke-width="3" stroke-dasharray="2 5" stroke-linecap="round"/>';
+  s+='<path d="'+P(act)+'" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>';
+  var tx=X(today.getTime());
+  s+='<line x1="'+tx.toFixed(1)+'" x2="'+tx.toFixed(1)+'" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--line)" stroke-width="2"/><text x="'+tx.toFixed(1)+'" y="'+(T-3)+'" text-anchor="middle">hoje</text>';
+  var cs=act[act.length-1][1],pe=proj[proj.length-1][1],ie=ideal[ideal.length-1][1],ex=X(t1);
+  s+='<circle cx="'+tx.toFixed(1)+'" cy="'+Y(cs).toFixed(1)+'" r="5" fill="var(--ink)"/>';
+  s+='<circle cx="'+ex.toFixed(1)+'" cy="'+Y(ie).toFixed(1)+'" r="4" fill="var(--muted)"/><circle cx="'+ex.toFixed(1)+'" cy="'+Y(pe).toFixed(1)+'" r="5" fill="var(--proj)"/>';
+  var below=pe<ie;
+  s+='<text class="val" x="'+(ex-8).toFixed(1)+'" y="'+(Y(ie)-9).toFixed(1)+'" text-anchor="end">meta '+brl(ie)+'</text>';
+  s+='<text class="val" x="'+(ex-8).toFixed(1)+'" y="'+(below?Y(pe)+38:Y(pe)-9-(Math.abs(Y(pe)-Y(ie))<22?22:0)).toFixed(1)+'" text-anchor="end" style="fill:var(--proj)">projeção '+brl(pe)+'</text>';
+  el.innerHTML=s+'</svg>';
+}
+
+/* ---------- aportes ---------- */
+function aportes(){
+  var G=state.goals,N=state.names;
+  var D=state.deposits.slice().sort(function(a,b){return b.date.localeCompare(a.date);});
+  var gOpt=G.map(function(g){return '<option value="'+g.id+'">'+esc(g.name)+'</option>';}).join('');
+  var form='<section class="card"><h2>Registrar aporte</h2><p class="sub">Anote cada vez que guardarem dinheiro. É isso que alimenta as projeções.</p><div class="form" style="margin-top:14px">'+
+    '<label class="f">Valor (R$)<input type="number" id="f-amt" min="0" step="10" inputmode="decimal" placeholder="500"></label>'+
+    '<label class="f">Meta<select id="f-goal">'+gOpt+'</select></label>'+
+    '<label class="f">Quem guardou<select id="f-who"><option value="a">'+esc(N.a)+'</option><option value="b">'+esc(N.b)+'</option></select></label>'+
+    '<label class="f">Data<input type="date" id="f-date" value="'+fd(today)+'"></label>'+
+    '<label class="f">Observação<input type="text" id="f-note" placeholder="opcional"></label>'+
+    '<button class="btn pri" data-act="add-dep" style="height:41px">Registrar aporte</button></div></section>';
+  var tA=sum(D.filter(function(d){return d.who==='a';}),function(d){return d.amount;}),tB=sum(D.filter(function(d){return d.who==='b';}),function(d){return d.amount;}),tt=(tA+tB)||1;
+  var split='<section class="card"><h2>Quem guardou quanto</h2><p class="sub">Soma de todos os aportes registrados.</p><div class="split" style="margin-top:14px">'+
+    [['a',tA],['b',tB]].map(function(x){return '<div class="who"><span>'+esc(N[x[0]])+'</span><div class="bar"><i style="width:'+(x[1]/tt*100).toFixed(1)+'%"></i></div><span class="num">'+brl(x[1])+'</span></div>';}).join('')+'</div></section>';
+  var st=pd(state.settings.planStart);st.setDate(1);
+  var ms=[];for(var d=new Date(st);d<=today;d=addM(d,1))ms.push(new Date(d));
+  ms=ms.slice(-14);
+  var tot=sum(G,function(g){return g.target;}),init=sum(G,function(g){return g.initial;});
+  var lastDl=Math.max.apply(null,G.map(function(g){return pd(g.deadline).getTime();}));
+  var span=Math.max(1,(lastDl-st.getTime())/DAY/MO),need=(tot-init)/span;
+  var data=ms.map(function(m){
+    var by={};state.deposits.forEach(function(x){var y=pd(x.date);if(y.getFullYear()===m.getFullYear()&&y.getMonth()===m.getMonth())by[x.goalId]=(by[x.goalId]||0)+x.amount;});
+    return {m:m,by:by,t:sum(Object.keys(by),function(k){return by[k];})};
+  });
+  var mx=Math.max(need,Math.max.apply(null,data.map(function(x){return x.t;}).concat([1])))*1.1,PH=130;
+  var bars=data.map(function(x){
+    return '<div class="mcol" title="'+fmon(x.m)+': '+brl(x.t)+'"><div class="st" style="height:'+(x.t/mx*PH).toFixed(1)+'px">'+G.map(function(g){return x.by[g.id]?'<i style="height:'+(x.by[g.id]/x.t*100).toFixed(1)+'%;background:'+g.color+'"></i>':'';}).join('')+'</div></div>';
+  }).join('');
+  var labs=data.map(function(x){return '<span>'+fmon(x.m)+'</span>';}).join('');
+  var chart='<section class="card"><h2>Aportes por mês</h2><p class="sub">A linha tracejada é a média mensal necessária para fechar todas as metas, contando desde o início do plano.</p>'+
+    '<div class="legend" style="margin:10px 0">'+G.map(function(g){return '<span><b style="background:'+g.color+'"></b>'+esc(g.name)+'</span>';}).join('')+'</div>'+
+    (data.length?'<div class="plot" style="height:'+(PH+8)+'px">'+bars+'<div class="need" style="bottom:'+(need/mx*PH).toFixed(1)+'px"><span>'+brl(need)+'</span></div></div><div class="mlab">'+labs+'</div>':'<p class="sub">Ainda não há meses para mostrar.</p>')+'</section>';
+  var groups={};D.forEach(function(x){var k=x.date.slice(0,7);(groups[k]=groups[k]||[]).push(x);});
+  var hist='<section class="card"><h2>Histórico</h2>'+(D.length?'<div class="hist">'+Object.keys(groups).sort().reverse().map(function(k){
+    var y=pd(k+'-01');
+    return '<h3><span>'+MES[y.getMonth()]+' '+y.getFullYear()+'</span><span>'+brl(sum(groups[k],function(x){return x.amount;}))+'</span></h3>'+groups[k].map(function(x){
+      var g=G.filter(function(q){return q.id===x.goalId;})[0]||{name:'Meta removida',color:'#999'};
+      return '<div class="hrow"><span class="sub">'+pad(pd(x.date).getDate())+'/'+pad(pd(x.date).getMonth()+1)+'</span><div><span class="chip"><b style="background:'+g.color+'"></b>'+esc(g.name)+'</span><small>'+esc(N[x.who])+(x.note?' · '+esc(x.note):'')+(pd(x.date)>today?' · agendado':'')+'</small></div><span class="num">'+brl(x.amount)+'</span><button class="x" data-act="del-dep" data-id="'+x.id+'" aria-label="Remover aporte de '+brl(x.amount)+'">×</button></div>';
+    }).join('');
+  }).join('')+'</div>':'<p class="sub" style="margin-top:8px">Nenhum aporte ainda. Registre o primeiro acima.</p>')+'</section>';
+  return form+'<div class="grid2">'+split+chart+'</div>'+hist;
+}
+
+/* ---------- plano ---------- */
+function plano(){
+  var G=state.goals;
+  var ed=G.map(function(g,i){
+    var has=state.deposits.some(function(d){return d.goalId===g.id;});
+    return '<div class="geditor"><div class="nm"><span class="sw" style="background:'+g.color+'"></span><label class="f" style="flex:1">Nome<input type="text" data-path="goals.'+i+'.name" value="'+esc(g.name)+'"></label></div>'+
+      '<label class="f">Valor da meta (R$)<input type="number" min="0" step="100" data-path="goals.'+i+'.target" data-type="num" value="'+g.target+'"></label>'+
+      '<label class="f">Prazo para ter o dinheiro<input type="date" data-path="goals.'+i+'.deadline" value="'+g.deadline+'"></label>'+
+      '<label class="f">Já guardado antes do plano (R$)<input type="number" min="0" step="100" data-path="goals.'+i+'.initial" data-type="num" value="'+g.initial+'"></label>'+
+      (g.base?'':'<button class="btn sm" data-act="del-goal" data-id="'+g.id+'"'+(has?' disabled title="Remova os aportes desta meta primeiro"':'')+'>Remover meta</button>')+'</div>';
+  }).join('');
+  if(ui.sim==null){var cp=sum(G.map(info),function(i){return i.p;});var mn=minMonthly();ui.sim=Math.round((cp>0?cp:(isFinite(mn)?mn:3000))/100)*100;}
+  return '<section class="card"><h2>Metas</h2><p class="sub">Valores e prazos. As datas são o dia em que o dinheiro precisa estar guardado.</p>'+ed+'<div class="row" style="margin-top:6px"><button class="btn" data-act="add-goal">Adicionar meta</button></div></section>'+
+    '<section class="card"><h2>E se guardarmos…</h2><p class="sub">Escolham um valor mensal para o casal. O dinheiro é dividido entre as metas de acordo com o que cada uma precisa para chegar no prazo.</p>'+
+    '<div style="margin:16px 0 6px"><div class="row" style="justify-content:space-between"><b style="font-family:var(--f-display);font-size:30px" id="simv">'+brl(ui.sim)+'<small style="font-family:var(--f-body);font-size:14px;color:var(--muted);font-weight:500"> por mês</small></b><div class="row"><button class="btn sm" data-act="sim-pace">Ritmo atual</button><button class="btn sm" data-act="sim-min">Mínimo necessário</button></div></div>'+
+    '<input type="range" id="sim" min="0" max="12000" step="100" value="'+Math.min(ui.sim,12000)+'" aria-label="Aporte mensal do casal"></div><div id="simout"></div></section>';
+}
+function renderSim(){
+  var el=$('#simout');if(!el)return;
+  var r=simulate(ui.sim),mn=minMonthly(),late=r.rows.filter(function(x){return !x.ok;});
+  var msg=r.allOk?'Com '+brl(ui.sim)+' por mês, as '+r.rows.length+' metas ficam prontas no prazo.':'Com '+brl(ui.sim)+' por mês, '+late.length+' de '+r.rows.length+' metas não chegam no prazo: faltariam '+brl(sum(late,function(x){return x.g.target-x.atDl;}))+' no total.';
+  el.innerHTML='<p style="margin:10px 0 12px;font-weight:600">'+msg+'</p><div class="scroll"><table><thead><tr><th>Meta</th><th class="r">No prazo teria</th><th class="r">Meta</th><th class="r">Pronta em</th><th></th></tr></thead><tbody>'+
+    r.rows.map(function(x){return '<tr><td>'+esc(x.g.name)+'</td><td class="r">'+brl(x.atDl)+'</td><td class="r">'+brl(x.g.target)+'</td><td class="r">'+(x.done?(x.done<=today?'já pronta':fmon(x.done)):'não fecha')+'</td><td class="r"><span class="pill '+(x.ok?'ok':'behind')+'">'+(x.ok?'no prazo':'atrasa')+'</span></td></tr>';}).join('')+'</tbody></table></div>'+
+    '<p class="sub" style="margin-top:10px">Aporte mínimo para fechar tudo no prazo: <b>'+(isFinite(mn)?brl(mn)+' por mês':'acima de R$ 100 mil por mês')+'</b>. '+(+state.settings.rate?'Considera rendimento de '+state.settings.rate+'% ao ano.':'Sem rendimento considerado (ajuste em Ajustes).')+'</p>';
+}
+
+/* ---------- viagens ---------- */
+function seg(act,attrs,val){return '<div class="seg" role="group">'+[1,2,3,4,5].map(function(v){return '<button type="button" class="'+(v===val?'on':'')+'" data-act="'+act+'" '+attrs+' data-v="'+v+'" aria-pressed="'+(v===val)+'" aria-label="'+v+' de 5">'+v+'</button>';}).join('')+'</div>';}
+function viagens(){
+  var C=state.criteria,T=state.trips,ig=state.goals.filter(function(g){return g.id==='intl';})[0],rg=state.goals.filter(function(g){return g.id==='rio';})[0];
+  var ranked=state.dests.slice().sort(function(a,b){return scoreOf(b)-scoreOf(a);});
+  var rank='<div class="rank">'+ranked.map(function(d){var sc=scoreOf(d);return '<div class="rr"><span>'+esc(d.name)+'</span><div class="track"><i style="width:'+sc+'%"></i></div><b class="num">'+sc+'</b></div>';}).join('')+'</div>';
+  var wts='<div class="weights">'+C.map(function(c,i){return '<div class="wr"><span>'+esc(c.name)+'</span>'+seg('weight','data-i="'+i+'"',c.w)+'</div>';}).join('')+'</div>';
+  var top='<div class="grid2"><section class="card"><h2>Ranking de destinos</h2><p class="sub">Nota de 0 a 100, pela importância que vocês dão a cada critério.</p><div style="margin-top:14px">'+rank+'</div></section>'+
+    '<section class="card"><h2>O que pesa mais para vocês</h2><p class="sub">1 é pouco importante, 5 é decisivo.</p><div style="margin-top:14px">'+wts+'</div></section></div>';
+  var cards=state.dests.map(function(d,i){
+    var tt=destTotal(d),over=ig?tt-ig.target:0,mLeft=ig?Math.max(1,(pd(ig.deadline)-today)/DAY/MO):1;
+    return '<article class="card dest'+(T.intl.chosen===d.id?' chosen':'')+'"><div class="dest-h"><div><h3>'+esc(d.name)+'</h3>'+(T.intl.chosen===d.id?'<span class="pill ok">Escolhido</span>':'')+'</div><div class="score">'+scoreOf(d)+'<small>de 100</small></div></div>'+
+      '<p style="font-size:14px"><b>Roteiro:</b> '+esc(d.roteiro||'a definir')+'</p>'+(d.clima?'<p class="note">'+esc(d.clima)+'</p>':'')+
+      '<div class="rat">'+C.map(function(c){return '<div class="rt"><span>'+esc(c.name)+'</span>'+seg('rate','data-d="'+i+'" data-c="'+c.id+'"',d.rating[c.id]||3)+'</div>';}).join('')+'</div>'+
+      '<div><p class="sub" style="font-weight:700;margin-bottom:8px">Orçamento estimado para o casal, '+T.intl.nights+' noites</p>'+Object.keys(BL).map(function(k){return '<div class="brow"><span>'+BL[k]+'</span><input type="number" min="0" step="50" aria-label="'+BL[k]+' em '+esc(d.name)+'" data-path="dests.'+i+'.budget.'+k+'" data-type="num" value="'+(+d.budget[k]||0)+'"></div>';}).join('')+
+      '<div class="btotal"><span>Total</span><span class="num">'+brl(tt)+'</span></div></div>'+
+      (ig?'<p class="note">'+(over<=0?'Cabe na meta de '+brl(ig.target)+' com '+brl(-over)+' de folga.':'Fica '+brl(over)+' acima da meta de '+brl(ig.target)+'. Para cobrir, seriam cerca de '+brl(over/mLeft)+' a mais por mês até '+fdate(ig.deadline)+'.')+'</p>':'')+
+      '<div class="row"><button class="btn '+(T.intl.chosen===d.id?'':'pri')+'" data-act="choose" data-id="'+d.id+'">'+(T.intl.chosen===d.id?'Desmarcar escolha':'Escolher este destino')+'</button>'+(d.base?'':'<button class="btn" data-act="del-dest" data-id="'+d.id+'">Remover</button>')+'</div></article>';
+  }).join('');
+  var addD='<section class="card"><h2>Outro destino na lista?</h2><div class="row" style="margin-top:10px"><input type="text" id="newdest" placeholder="Ex.: Uruguai, Peru, Paraguai" style="max-width:320px"><button class="btn" data-act="add-dest">Adicionar destino</button></div></section>';
+  var rb=T.rio.budget,rt=sum(rb,function(b){return b[1];}),nights=Math.max(1,+T.rio.nights||1);
+  var rio='<section class="card"><div class="dest-h"><div><h2 style="font-size:22px">Rio de Janeiro, de carro</h2><p class="sub">Orçamento da semana no Rio.</p></div>'+(rg?'<span class="pill '+(rt<=rg.target?'ok':'behind')+'">'+(rt<=rg.target?'Dentro da meta':brl(rt-rg.target)+' acima')+'</span>':'')+'</div>'+
+    '<div class="form" style="margin:14px 0"><label class="f">Ida<input type="date" data-path="trips.rio.start" value="'+T.rio.start+'"></label><label class="f">Noites<input type="number" min="1" data-path="trips.rio.nights" data-type="num" value="'+T.rio.nights+'"></label></div>'+
+    rb.map(function(b,i){return '<div class="brow" style="margin-bottom:6px"><span>'+esc(b[0])+'</span><input type="number" min="0" step="50" aria-label="'+esc(b[0])+'" data-path="trips.rio.budget.'+i+'.1" data-type="num" value="'+b[1]+'"></div>';}).join('')+
+    '<div class="btotal"><span>Total</span><span class="num">'+brl(rt)+'</span></div><p class="sub" style="margin-top:8px">'+brl(rt/nights)+' por dia'+(rg?' · meta '+brl(rg.target):'')+'. Ir de carro troca passagem por combustível e pedágios: confira o trajeto da sua cidade até o Rio para ajustar essa linha.</p></section>';
+  var ti=pd(T.intl.start),tr=pd(T.rio.start);
+  var M=[
+    {d:today,t:'Começar o aporte mensal fixo',s:'Combinem um valor e uma data do mês para cair na conta.'},
+    {d:addM(tr,-3),t:'Reservar hospedagem no Rio',s:'Prefira reservas com cancelamento grátis.'},
+    rg?{d:pd(rg.deadline),t:'Meta do Rio fechada',s:'Dinheiro da viagem já separado.'}:null,
+    {d:tr,t:'Viagem ao Rio de Janeiro',s:T.rio.nights+' noites de carro.'},
+    {d:addM(ti,-5),t:'Decidir o destino internacional',s:'Usem o ranking desta página e revisem os orçamentos.'},
+    {d:addM(ti,-4),t:'Comprar as passagens',s:'Acompanhe preços desde já. Entre 3 e 4 meses antes costuma equilibrar preço e risco.'},
+    {d:addM(ti,-1),t:'Seguro viagem, câmbio e documentos',s:'Confira as exigências de entrada e de saúde do país escolhido.'},
+    {d:ti,t:'Viagem internacional',s:T.intl.nights+' noites.'},
+    state.goals.filter(function(g){return g.id==='casamento';})[0]?{d:pd(state.goals.filter(function(g){return g.id==='casamento';})[0].deadline),t:'Meta do casamento fechada',s:brl(state.goals.filter(function(g){return g.id==='casamento';})[0].target)+' guardados.'}:null
+  ].filter(Boolean).sort(function(a,b){return a.d-b.d;});
+  var nxt=M.findIndex(function(x){return x.d>=today;});
+  var tl='<section class="card"><h2>Marcos do ano</h2><p class="sub">Sugestão de calendário a partir das datas das viagens. Ajuste as datas nos campos acima.</p><ul class="tl" style="margin-top:10px">'+
+    M.map(function(x,i){var dd=Math.round((x.d-today)/DAY);return '<li class="'+(x.d<today?'past':i===nxt?'next':'')+'"><span class="d">'+fdate(x.d)+'</span><span><b>'+x.t+'</b><small>'+x.s+'</small></span><span class="pill '+(i===nxt?'close':'info')+'">'+(dd<0?'passou':dd===0?'hoje':'em '+dd+' dias')+'</span></li>';}).join('')+'</ul></section>';
+  var dates='<section class="card"><h2>Viagem internacional</h2><div class="form" style="margin-top:12px;max-width:520px"><label class="f">Ida (2ª semana de dezembro)<input type="date" data-path="trips.intl.start" value="'+T.intl.start+'"></label><label class="f">Noites<input type="number" min="1" data-path="trips.intl.nights" data-type="num" value="'+T.intl.nights+'"></label></div><p class="note" style="margin-top:12px">Os valores dos orçamentos abaixo são estimativas iniciais para o casal. Passagens variam bastante com a data da compra: troquem pelos preços que encontrarem. Confira também as exigências de entrada e de saúde de cada país antes de comprar.</p></section>';
+  return rio+dates+top+'<div class="grid">'+cards+'</div>'+addD+tl;
+}
+
+/* ---------- ajustes ---------- */
+function ajustes(){
+  var conf=ui.confirm==='reset-all';
+  return '<div class="grid2"><section class="card"><h2>Casal</h2><div class="form" style="margin-top:12px"><label class="f">Primeira pessoa<input type="text" data-path="names.a" value="'+esc(state.names.a)+'"></label><label class="f">Segunda pessoa<input type="text" data-path="names.b" value="'+esc(state.names.b)+'"></label></div></section>'+
+    '<section class="card"><h2>Projeções</h2><div class="form" style="margin-top:12px"><label class="f">Rendimento estimado (% ao ano)<input type="number" min="0" step="0.5" data-path="settings.rate" data-type="num" value="'+(+state.settings.rate||0)+'"></label><label class="f">Início do plano<input type="date" data-path="settings.planStart" value="'+state.settings.planStart+'"></label></div><p class="sub" style="margin-top:10px">Com rendimento 0, as projeções só contam o que vocês depositam. Se o dinheiro fica em renda fixa, informe uma taxa conservadora.</p></section></div>'+
+    '<section class="card"><h2>Compartilhar com a esposa</h2><p class="sub" style="margin-top:6px">Para os dois registrarem aportes, compartilhe esta página pelo menu Compartilhar do claude.ai e dê permissão de edição. Cada alteração salva atualiza a página para quem estiver com ela aberta.</p></section>'+
+    '<section class="card"><h2>Dados</h2><div class="row" style="margin-top:12px"><button class="btn" data-act="backup">'+(ui.backup?'Ocultar backup':'Ver backup (JSON)')+'</button>'+
+    (conf?'<span class="sub">Apagar tudo e recomeçar do zero?</span><button class="btn bad" data-act="reset-yes">Sim, apagar</button><button class="btn" data-act="confirm-no">Cancelar</button>':'<button class="btn" data-act="reset-all-ask">Começar do zero</button><button class="btn" data-act="demo-ask">Restaurar exemplo</button>')+'</div>'+
+    (ui.confirm==='demo'?'<div class="row" style="margin-top:10px"><span class="sub">Isso substitui todos os dados atuais pelo exemplo.</span><button class="btn bad" data-act="demo-yes">Substituir</button><button class="btn" data-act="confirm-no">Cancelar</button></div>':'')+
+    (ui.backup?'<div style="margin-top:12px"><textarea id="bk" readonly rows="8">'+esc(JSON.stringify(state))+'</textarea><div class="row" style="margin-top:8px"><button class="btn sm" data-act="copy-bk">Copiar</button></div></div>':'')+'</section>';
+}
+
+/* ---------- render e eventos ---------- */
+function tab(){var h=location.hash.slice(1);return TABS.some(function(t){return t[0]===h;})?h:'visao';}
+function render(){
+  var t=tab(),views={visao:visao,aportes:aportes,plano:plano,viagens:viagens,ajustes:ajustes};
+  $('#app').innerHTML=header(t)+banner()+'<main>'+views[t]()+'</main>';
+  if(t==='visao')drawChart();
+  if(t==='plano')renderSim();
+}
+function setPath(path,val){var k=path.split('.'),o=state;for(var i=0;i<k.length-1;i++)o=o[k[i]];o[k[k.length-1]]=val;}
+function blank(){
+  state.demo=false;state.deposits=[];state.goals.forEach(function(g){g.initial=0;});
+  state.settings.planStart=fd(new Date(today.getFullYear(),today.getMonth(),1));ui.confirm=null;ui.sim=null;
+}
+var A={
+  'add-dep':function(){
+    var amt=+$('#f-amt').value,date=$('#f-date').value;
+    if(!(amt>0)){toast('Informe um valor maior que zero.');return;}
+    if(!date){toast('Escolha a data do aporte.');return;}
+    state.deposits.push({id:'d'+Date.now(),date:date,goalId:$('#f-goal').value,who:$('#f-who').value,amount:amt,note:$('#f-note').value.trim()});
+    ui.sim=null;commit();toast('Aporte de '+brl(amt)+' registrado.');
+  },
+  'del-dep':function(e){state.deposits=state.deposits.filter(function(d){return d.id!==e.dataset.id;});ui.sim=null;commit();},
+  rate:function(e){state.dests[+e.dataset.d].rating[e.dataset.c]=+e.dataset.v;commit();},
+  weight:function(e){state.criteria[+e.dataset.i].w=+e.dataset.v;commit();},
+  choose:function(e){state.trips.intl.chosen=state.trips.intl.chosen===e.dataset.id?null:e.dataset.id;commit();},
+  'add-dest':function(){
+    var n=$('#newdest').value.trim();if(!n){toast('Digite o nome do destino.');return;}
+    var r={};state.criteria.forEach(function(c){r[c.id]=3;});
+    state.dests.push({id:'x'+Date.now(),name:n,roteiro:'',clima:'',rating:r,budget:{voo:4000,hosp:1500,alim:1200,passeios:800,seguro:300,extras:400}});commit();
+  },
+  'del-dest':function(e){state.dests=state.dests.filter(function(d){return d.id!==e.dataset.id;});if(state.trips.intl.chosen===e.dataset.id)state.trips.intl.chosen=null;commit();},
+  'add-goal':function(){state.goals.push({id:'g'+Date.now(),name:'Nova meta',target:5000,deadline:fd(addM(today,12)),initial:0,color:PALETTE[state.goals.length%PALETTE.length]});ui.sim=null;commit();},
+  'del-goal':function(e){state.goals=state.goals.filter(function(g){return g.id!==e.dataset.id;});ui.sim=null;commit();},
+  'sim-pace':function(){ui.sim=Math.round(sum(state.goals.map(info),function(i){return i.p;})/100)*100;plano_refresh();},
+  'sim-min':function(){var m=minMonthly();ui.sim=isFinite(m)?Math.ceil(m/100)*100:12000;plano_refresh();},
+  'reset-ask':function(){ui.confirm='reset';render();},
+  'reset-all-ask':function(){ui.confirm='reset-all';render();},
+  'demo-ask':function(){ui.confirm='demo';render();},
+  'confirm-no':function(){ui.confirm=null;render();},
+  'reset-yes':function(){blank();commit();location.hash='#plano';toast('Pronto. Informe quanto já têm guardado em cada meta.');},
+  'demo-yes':function(){var s=seed();state=s;ui.confirm=null;ui.sim=null;commit();},
+  backup:function(){ui.backup=!ui.backup;render();},
+  'copy-bk':function(){try{navigator.clipboard.writeText(JSON.stringify(state)).then(function(){toast('Backup copiado.');},function(){toast('Selecione o texto e copie manualmente.');});}catch(e){toast('Selecione o texto e copie manualmente.');}}
+};
+function plano_refresh(){var v=$('#simv');if(v)v.firstChild.nodeValue=brl(ui.sim);var s=$('#sim');if(s)s.value=Math.min(ui.sim,12000);renderSim();}
+document.addEventListener('click',function(ev){
+  var b=ev.target.closest&&ev.target.closest('[data-act]');
+  if(b&&A[b.dataset.act]){ev.preventDefault();A[b.dataset.act](b);}
+});
+document.addEventListener('change',function(ev){
+  var el=ev.target;if(!el.dataset||!el.dataset.path)return;
+  var v=el.value;
+  if(el.dataset.type==='num'){v=Math.max(0,parseFloat(v)||0);}
+  else if(el.type==='date'&&!v)return;
+  setPath(el.dataset.path,v);ui.sim=null;commit();
+});
+document.addEventListener('input',function(ev){
+  if(ev.target.id==='sim'){ui.sim=+ev.target.value;var v=$('#simv');if(v)v.firstChild.nodeValue=brl(ui.sim);renderSim();}
+});
+var rz=null;window.addEventListener('resize',function(){clearTimeout(rz);rz=setTimeout(function(){if(tab()==='visao')drawChart();},120);});
+window.addEventListener('hashchange',function(){ui.confirm=null;render();window.scrollTo(0,0);});
+render();
+})();
+</script>
+</body>
+</html>
