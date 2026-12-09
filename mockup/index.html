@@ -114,6 +114,12 @@ button.wp-avatar{cursor:pointer}
 .pill.info::before{content:none}
 .pill.info{padding-left:12px}
 
+.pill.icon{padding:4px 0;width:30px;height:28px;justify-content:center;font-size:15px;flex:none}
+.pill.skip::before{content:"–"}
+.pill.info.icon{padding:4px 0}
+.mgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+.mgrid button{min-height:36px;border:var(--stroke-line) solid var(--line);background:transparent;border-radius:var(--radius-pill);font-family:var(--font-display);font-weight:700;font-size:12px;text-transform:capitalize;color:var(--ink);padding:0}
+.mgrid button.on{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
 /* Botão */
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:var(--radius-pill);border:var(--stroke-bold) solid var(--line-strong);background:transparent;color:var(--ink);font-family:var(--font-display);font-weight:700;font-size:14px;line-height:1;letter-spacing:.02em;transition:transform .12s ease,box-shadow .12s ease}
 .btn.pri{background:var(--accent);color:var(--on-accent);border-color:var(--tinta);box-shadow:var(--shadow-sticker)}
@@ -146,6 +152,7 @@ button.wp-avatar{cursor:pointer}
 
 .bx{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;text-align:left;width:100%}
 .bx h3{font-size:18px}
+.bx .row>div{min-width:0}
 .badge{width:40px;height:40px;border-radius:14px;background:var(--c);color:#fff;border:var(--stroke-line) solid var(--tinta);display:grid;place-items:center;font-family:var(--font-display);font-weight:800;font-size:18px;flex:none}
 
 /* Nudge */
@@ -322,6 +329,7 @@ function seed(){
     {id:'b4',name:'Reserva pessoal',type:'solo',color:COLORS[3],goal:10000,deadline:'',initial:1200,
       members:[{id:'me',monthly:500,status:'ok'}],entries:[]}
   ];
+  boxes[2].members.forEach(function(m){m.months=[1,3,5,7,9,11];});
   boxes[0].entries=ents('b1','me',1800).concat(ents('b1','c1',1700));
   boxes[1].entries=ents('b2','me',300).concat(ents('b2','c1',300));
   boxes[2].entries=ents('b3','me',150).concat(ents('b3','c1',150));
@@ -357,7 +365,7 @@ function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.boxes&&s
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!save.w){save.w=1;setTimeout(function(){toast('Armazenamento cheio: use fotos menores.');},50);}}}
 function today(){if(S.sim){return pd(S.sim);}var t=new Date();t.setHours(0,0,0,0);return t;}
 function applyTheme(){var m=S.theme||'auto',n=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'):(m==='night'||m==='black'?m:'day');document.documentElement.setAttribute('data-theme',n);}
-var ui={filter:'all',draft:null,notif:false,tdraft:null,ttab:'resumo',photo:null,tconfirm:null};
+var ui={fm:null,filter:'all',draft:null,notif:false,tdraft:null,ttab:'resumo',photo:null,tconfirm:null};
 var stack=[{n:'home'}];
 
 /* ---------- regras ---------- */
@@ -365,11 +373,21 @@ var conn=function(id){return S.conns.filter(function(c){return c.id===id;})[0];}
 var nick=function(id){return id==='me'?'Você':(conn(id)?conn(id).nick:'?');};
 var saved=function(b){return b.initial+sum(b.entries,function(e){return e.amount;});};
 var activeMembers=function(b){return b.members.filter(function(m){return m.status==='ok';});};
-var monthly=function(b){return sum(activeMembers(b),function(m){return m.monthly;});};
+var MALL=[1,2,3,4,5,6,7,8,9,10,11,12];
+var mmonths=function(m){return m.months&&m.months.length?m.months:MALL;};
+var monthly=function(b){return sum(activeMembers(b),function(m){return m.monthly*mmonths(m).length/12;});};
+function memOf(b,who){return b.members.filter(function(x){return x.id===who;})[0];}
+function dueNow(b,who){var m=memOf(b,who);return !!m&&mmonths(m).indexOf(today().getMonth()+1)>-1;}
+function skipsOf(b,who){return (b.skips||[]).filter(function(x){return x.who===who;});}
+function skipped(b,who){var k=mkey(today());return skipsOf(b,who).some(function(x){return x.month===k;});}
+function freqTxt(m){var a=mmonths(m);if(a.length===12)return 'todo mês';if(a.length<=4)return a.map(function(n){return MES[n-1];}).join(', ');return a.length+' meses por ano';}
+function fmtDelay(days){return days<45?Math.max(1,Math.round(days))+' dia'+(Math.round(days)>1?'s':''):(days/MO).toFixed(1).replace('.',',')+' meses';}
+function etaDate(b,extra){var mo=monthly(b);if(mo<=0)return null;var n=Math.ceil((Math.max(0,b.goal-saved(b))+extra)/mo),t=today();return new Date(t.getFullYear(),t.getMonth()+n,1);}
+var fmtM=function(d){return MES[d.getMonth()]+'/'+d.getFullYear();};
 var myM=function(b){return b.members.filter(function(m){return m.id==='me';})[0];};
 function done(b,who){var k=mkey(today());return b.entries.some(function(e){return e.who===who&&e.date.slice(0,7)===k;});}
 var mine=function(){return S.boxes.filter(function(b){return myM(b);});};
-var pending=function(){return mine().filter(function(b){return !done(b,'me')&&myM(b).monthly>0;});};
+var pending=function(){return mine().filter(function(b){return dueNow(b,'me')&&!done(b,'me')&&!skipped(b,'me')&&myM(b).monthly>0;});};
 function daysInMonth(y,m){return new Date(y,m+1,0).getDate();}
 function nextSalary(){
   var t=today(),y=t.getFullYear(),m=t.getMonth();
@@ -390,10 +408,17 @@ function toast(m){var t=$('#toast');t.textContent=m;t.className='on';clearTimeou
 
 /* ---------- telas ---------- */
 function head(title,right){return '<div class="row between"><button class="back" data-act="back">'+ICON.back+'Voltar</button>'+(right||'')+'</div><h1 style="font-size:26px">'+esc(title)+'</h1>';}
+function stChip(b){
+  var m=myM(b);if(!m)return '';
+  if(done(b,'me'))return '<span class="pill ok icon" role="img" aria-label="Guardado neste mês" title="Guardado neste mês"></span>';
+  if(skipped(b,'me'))return '<span class="pill info skip icon" role="img" aria-label="Você pulou este mês" title="Você pulou este mês"></span>';
+  if(dueNow(b,'me')&&m.monthly>0)return '<span class="pill warn icon" role="img" aria-label="Falta guardar neste mês" title="Falta guardar neste mês"></span>';
+  return '';
+}
 function boxCard(b){
   var s=saved(b),p=Math.min(100,s/b.goal*100),mem=b.type==='joint'?b.members.filter(function(m){return m.id!=='me';}).map(function(m){return nick(m.id)+(m.status==='pending'?' (convite pendente)':'');}).join(', '):'';
-  var dn=myM(b)&&done(b,'me');
-  return '<button class="card bx" style="--c:'+b.color+'" data-act="open" data-id="'+b.id+'"><div class="row">'+(b.type==='joint'?pairOf(b):avatar('me'))+'<div style="flex:1;min-width:0"><h3>'+esc(b.name)+'</h3><span class="sub">'+(b.type==='joint'?'Conjunta com '+esc(mem||'ninguém ainda'):'Individual')+'</span></div><span class="pill '+(dn?'ok':'warn')+'">'+(dn?'Guardado no mês':'Falta guardar')+'</span></div>'+
+  var chip=stChip(b);
+  return '<button class="card bx" style="--c:'+b.color+'" data-act="open" data-id="'+b.id+'"><div class="row">'+(b.type==='joint'?pairOf(b):avatar('me'))+'<div style="flex:1;min-width:0"><h3>'+esc(b.name)+'</h3><span class="sub">'+(b.type==='joint'?'Conjunta com '+esc(mem||'ninguém ainda'):'Individual')+'</span></div>'+chip+'</div>'+
     '<div class="row between"><span class="num" style="font-size:19px">'+brl(s)+' <span class="sub" style="font-weight:500">de '+brl(b.goal)+'</span></span><span class="sub">'+brl(monthly(b))+'/mês</span></div><div class="bar"><i style="width:'+p.toFixed(1)+'%"></i></div></button>';
 }
 function home(){
@@ -410,29 +435,30 @@ function home(){
 }
 function boxScreen(id){
   var b=S.boxes.filter(function(x){return x.id===id;})[0];if(!b)return head('Caixinha');
-  var s=saved(b),p=Math.min(100,s/b.goal*100),f=forecast(b),hist=b.entries.slice().sort(function(a,c){return c.date.localeCompare(a.date);}).slice(0,12);
+  var s=saved(b),p=Math.min(100,s/b.goal*100),f=forecast(b),hist=b.entries.concat((b.skips||[]).map(function(x){return {date:x.month+'-01',who:x.who,amount:x.amount,skip:true};})).sort(function(a,c){return c.date.localeCompare(a.date);}).slice(0,12);
   var mm=myM(b);
   return head(b.name,'<button class="btn sm" data-act="editSheet" data-id="'+b.id+'">'+ICON.edit.replace('class="i"','class="i" style="width:16px;height:16px"')+' Editar</button>')+
     '<div class="card" style="display:grid;gap:12px;--c:'+b.color+'"><div class="row between wrap"><span class="pill info">'+(b.type==='joint'?'Conjunta':'Individual')+'</span><span class="pill '+f.cls+'">'+f.txt+'</span></div>'+
     '<div class="big">'+brl(s)+'<span class="sub" style="font-family:var(--f-body);font-weight:500;font-size:14px"> de '+brl(b.goal)+'</span></div>'+trail(p/100)+'<p class="sub num">'+Math.round(p)+'% do caminho</p>'+
     '<div class="stat"><div><span>Falta</span><b>'+brl(Math.max(0,b.goal-s))+'</b></div><div><span>Por mês</span><b>'+brl(monthly(b))+'</b></div><div><span>Prazo</span><b>'+(b.deadline?MES[pd(b.deadline).getMonth()]+'/'+String(pd(b.deadline).getFullYear()).slice(2):'livre')+'</b></div></div></div>'+
+ (skipsOf(b,'me').length?'<p class="note">Você pulou '+skipsOf(b,'me').length+' mês'+(skipsOf(b,'me').length>1?'es':'')+' aqui: R$ '+Math.round(sum(skipsOf(b,'me'),function(x){return x.amount;})).toLocaleString('pt-BR')+' a menos, cerca de '+fmtDelay(sum(skipsOf(b,'me'),function(x){return x.amount;})/Math.max(1,monthly(b))*MO)+' de atraso na meta.</p>':'')+
     (splitOf(b)?'<div class="card" style="display:grid;gap:12px"><h3>Quanto cada um guardou</h3>'+splitOf(b)+'</div>':'')+
     tripOfBox(b)+
     (mm?'<div class="row"><button class="btn pri" style="flex:1" data-act="saveSheet" data-id="'+b.id+'">Registrar guardo</button>'+(b.type==='joint'?'<button class="btn" data-act="inviteSheet" data-id="'+b.id+'">Convidar</button>':'')+'</div>':'')+
     '<h2 class="sec">Quem guarda aqui</h2><div class="card">'+b.members.map(function(m){
       var d=m.status==='ok'&&done(b,m.id);
-      return '<div class="li">'+avatar(m.id)+'<div class="grow"><b>'+esc(nick(m.id))+'</b><small>'+(m.status==='pending'?'Convite enviado':brl(m.monthly)+' por mês')+'</small></div>'+(m.status==='pending'?'<span class="pill info">Pendente</span>':'<span class="pill '+(d?'ok':'warn')+'">'+(d?'Guardou':'Falta')+'</span>')+'</div>';
+      return '<div class="li">'+avatar(m.id)+'<div class="grow"><b>'+esc(nick(m.id))+'</b><small>'+(m.status==='pending'?'Convite enviado':brl(m.monthly)+' por guardo · '+freqTxt(m))+'</small></div>'+(m.status==='pending'?'<span class="pill info">Pendente</span>':(d?'<span class="pill ok">Guardou</span>':skipped(b,m.id)?'<span class="pill info">Pulou</span>':!dueNow(b,m.id)?'<span class="pill info">Fora do mês</span>':'<span class="pill warn">Falta</span>'))+'</div>';
     }).join('')+'</div>'+
-    '<h2 class="sec">Histórico</h2><div class="card">'+(hist.length?hist.map(function(e){var d=pd(e.date);return '<div class="li"><div class="grow"><b>'+esc(nick(e.who))+' guardou</b><small>'+d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()+'</small></div><span class="num">+'+brl(e.amount)+'</span></div>';}).join(''):'<p class="sub">Nenhum guardo ainda.</p>')+'</div>';
+    '<h2 class="sec">Histórico</h2><div class="card">'+(hist.length?hist.map(function(e){var d=pd(e.date);if(e.skip)return '<div class="li"><div class="grow"><b>'+esc(nick(e.who))+' pulou o mês</b><small>'+MES[d.getMonth()]+' '+d.getFullYear()+'</small></div><span class="pill info">Pulado</span></div>';return '<div class="li"><div class="grow"><b>'+esc(nick(e.who))+' guardou</b><small>'+d.getDate()+' '+MES[d.getMonth()]+' '+d.getFullYear()+'</small></div><span class="num">+'+brl(e.amount)+'</span></div>';}).join(''):'<p class="sub">Nenhum guardo ainda.</p>')+'</div>';
 }
 function newScreen(){
-  var d=ui.draft;
+  var d=ui.draft;ui.fm=d.months;
   return head('Nova caixinha')+
     '<div class="seg" role="group"><button class="'+(d.type==='solo'?'on':'')+'" data-act="dtype" data-id="solo">Individual</button><button class="'+(d.type==='joint'?'on':'')+'" data-act="dtype" data-id="joint">Conjunta</button></div>'+
     '<p class="note">'+(d.type==='joint'?'Todos os convidados guardam na mesma caixinha, cada um com o seu valor mensal.':'Só você vê e guarda nesta caixinha.')+'</p>'+
     '<label class="f">Nome<input type="text" data-draft="name" value="'+esc(d.name)+'" placeholder="Ex.: Viagem de dezembro"></label>'+
     '<label class="f">Meta (R$)<input type="number" inputmode="decimal" data-draft="goal" value="'+esc(d.goal)+'" placeholder="8000"></label>'+
-    '<label class="f">Quanto eu guardo por mês (R$)<input type="number" inputmode="decimal" data-draft="monthly" value="'+esc(d.monthly)+'" placeholder="400"></label>'+
+    '<label class="f">Valor de cada guardo (R$)<input type="number" inputmode="decimal" data-draft="monthly" value="'+esc(d.monthly)+'" placeholder="400"></label>'+freqBlock()+
     '<label class="f">Prazo (opcional)<input type="date" data-draft="deadline" value="'+esc(d.deadline)+'"></label>'+
     '<div class="f" style="display:grid;gap:8px"><span style="font-size:12.5px;color:var(--muted);font-weight:700">Cor</span><div class="sw">'+COLORS.map(function(c){return '<button type="button" class="'+(d.color===c?'on':'')+'" style="--c:'+c+'" data-act="dcolor" data-id="'+c+'" aria-label="Cor '+c+'"></button>';}).join('')+'</div></div>'+
     (d.type==='joint'?'<h2 class="sec">Convidar conexões</h2><div class="card">'+(S.conns.length?S.conns.map(function(c){return '<label class="chk"><input type="checkbox" data-act="dinv" data-id="'+c.id+'"'+(d.invite.indexOf(c.id)>-1?' checked':'')+'><span class="grow"><b>'+esc(c.nick)+'</b><small class="sub" style="display:block">'+esc(c.name)+(c.status==='pending'?' · convite pendente':'')+'</small></span></label>';}).join(''):'<p class="sub">Você ainda não tem conexões.</p>')+'<div style="margin-top:8px"><button class="btn sm" data-act="addConnSheet">Adicionar conexão</button></div></div>':'')+
@@ -617,16 +643,34 @@ function chooseItem(t,it){
   return true;
 }
 
+var PRESETS=[['all','Todo mês',MALL],['odd','Meses ímpares',[1,3,5,7,9,11]],['even','Meses pares',[2,4,6,8,10,12]],['q3','A cada 3 meses',[1,4,7,10]]];
+function freqInner(){
+  var a=ui.fm||MALL,same=function(x,y){return x.length===y.length&&x.every(function(v,i){return v===y[i];});},sorted=a.slice().sort(function(p,q){return p-q;});
+  return '<div class="chips" style="padding-bottom:2px">'+PRESETS.map(function(p){return '<button type="button" class="'+(same(sorted,p[2])?'on':'')+'" data-act="fpre" data-id="'+p[0]+'">'+p[1]+'</button>';}).join('')+'</div>'+
+    '<div class="mgrid">'+MALL.map(function(n){return '<button type="button" class="'+(a.indexOf(n)>-1?'on':'')+'" data-act="fmon" data-id="'+n+'" aria-pressed="'+(a.indexOf(n)>-1)+'">'+MES[n-1]+'</button>';}).join('')+'</div>'+
+    '<p class="sub">'+(a.length===12?'Você guarda todo mês.':a.length?'Você guarda em '+a.length+' mês'+(a.length>1?'es':'')+' por ano. Nos outros meses não aparece lembrete.':'Escolha ao menos um mês.')+'</p>';
+}
+function freqBlock(){return '<div class="f" style="display:grid;gap:8px"><span style="font-size:13px;font-weight:600">Em quais meses eu guardo</span><div id="freq" style="display:grid;gap:8px">'+freqInner()+'</div></div>';}
+function refreshFreq(){var el=$('#freq');if(el)el.innerHTML=freqInner();}
+function skipSheet(id){
+  var b=S.boxes.filter(function(x){return x.id===id;})[0],m=myM(b),amt=m.monthly,prior=skipsOf(b,'me'),n=prior.length;
+  var d0=etaDate(b,0),d1=etaDate(b,amt),delay=fmtDelay(amt/Math.max(1,monthly(b))*MO),tot=sum(prior,function(x){return x.amount;})+amt;
+  var late=b.deadline&&d0&&d1&&d0<=pd(b.deadline)&&d1>pd(b.deadline);
+  var txt=n===0?'Acontece. Pular este mês deixa '+brl(amt)+' de fora e adia a meta em cerca de '+delay+(d0&&d1?' (de '+fmtM(d0)+' para '+fmtM(d1)+')':'')+'.':
+    'Você já pulou '+n+' vez'+(n>1?'es':'')+' nesta caixinha ('+prior.map(function(x){var q=pd(x.month+'-01');return MES[q.getMonth()];}).join(', ')+'). Com este mês, serão '+(n+1)+' sem guardar: '+brl(tot)+' a menos, e a meta se afasta cerca de '+fmtDelay(tot/Math.max(1,monthly(b))*MO)+(d0&&d1?' (previsão de '+fmtM(d0)+' para '+fmtM(etaDate(b,tot))+')':'')+'.';
+  openSheet('<h2>'+(n?'Pular de novo?':'Não vou guardar esse mês')+'</h2><div class="card" style="display:grid;gap:8px"><b>'+esc(b.name)+'</b><p>'+txt+'</p>'+(late?'<p class="sub">Isso faz a meta passar do prazo de '+fmtM(pd(b.deadline))+'.</p>':'')+'</div>'+
+    '<button class="btn pri full" data-act="saveSheet" data-id="'+id+'">Guardar mesmo assim</button><button class="btn full" data-act="skipDo" data-id="'+id+'">Pular este mês</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
+}
 var SCREENS={home:home,box:boxScreen,new:newScreen,conns:connsScreen,profile:profileScreen,trips:tripsScreen,trip:tripScreen,tnew:tnewScreen};
 
 /* ---------- sheets ---------- */
 function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="sh">'+html+'</div>';s.className='on';}
 function closeSheet(){$('#sheet').className='';$('#sheet').innerHTML='';}
 function saveSheet(onlyId){
-  var list=mine().filter(function(b){return !onlyId||b.id===onlyId;});
-  if(!list.length){toast('Nenhuma caixinha para guardar.');return;}
-  openSheet('<h2>Guardar do mês</h2><p class="sub">Marque o que você já separou neste mês. Os valores vêm do seu combinado e podem ser ajustados.</p><div class="card">'+
-    list.map(function(b){var d=done(b,'me');return '<div class="chk"><input type="checkbox" id="k-'+b.id+'" '+(d?'disabled':'checked')+'><span class="grow"><b>'+esc(b.name)+'</b><small class="sub" style="display:block">'+(d?'Já guardado neste mês':'Combinado '+brl(myM(b).monthly))+'</small></span><input type="number" inputmode="decimal" id="a-'+b.id+'" value="'+myM(b).monthly+'" '+(d?'disabled':'')+' aria-label="Valor em '+esc(b.name)+'"></div>';}).join('')+'</div>'+
+  var list=mine().filter(function(b){return onlyId?b.id===onlyId:dueNow(b,'me');});
+  if(!list.length){toast('Nenhuma caixinha para guardar neste mês.');return;}
+  openSheet('<h2>Guardar do mês</h2><p class="sub">Marque o que você já separou. Os valores vêm do seu combinado e podem ser ajustados.</p><div class="card">'+
+    list.map(function(b){var d=done(b,'me'),sk=skipped(b,'me'),off=!dueNow(b,'me');return '<div class="chk" style="flex-wrap:wrap"><input type="checkbox" id="k-'+b.id+'" '+(d?'disabled':(sk?'':'checked'))+'><span class="grow"><b>'+esc(b.name)+'</b><small class="sub" style="display:block">'+(d?'Já guardado neste mês':sk?'Você pulou este mês':off?'Guardo extra, fora do seu calendário':'Combinado '+brl(myM(b).monthly))+'</small></span><input type="number" inputmode="decimal" id="a-'+b.id+'" value="'+myM(b).monthly+'" '+(d?'disabled':'')+' aria-label="Valor em '+esc(b.name)+'">'+(d||sk?'':'<button class="btn sm ghost" style="flex-basis:100%" data-act="skipAsk" data-id="'+b.id+'">Não vou guardar esse mês</button>')+'</div>';}).join('')+'</div>'+
     '<button class="btn pri full" data-act="confirmSave" data-ids="'+list.map(function(b){return b.id;}).join(',')+'">Confirmar guardos</button><button class="btn full ghost" data-act="closeSheet">Agora não</button>');
 }
 function inviteSheet(id){
@@ -635,8 +679,8 @@ function inviteSheet(id){
   openSheet('<h2>Convidar para '+esc(b.name)+'</h2>'+(cand.length?'<div class="card">'+cand.map(function(c){return '<label class="chk"><input type="checkbox" class="inv" value="'+c.id+'"><span class="grow"><b>'+esc(c.nick)+'</b><small class="sub" style="display:block">'+esc(c.name)+'</small></span></label>';}).join('')+'</div><button class="btn pri full" data-act="sendInvite" data-id="'+id+'">Enviar convite</button>':'<p class="note">Todas as suas conexões já estão nesta caixinha. Adicione uma nova na aba Conexões.</p>')+'<button class="btn full ghost" data-act="closeSheet">Fechar</button>');
 }
 function editSheet(id){
-  var b=S.boxes.filter(function(x){return x.id===id;})[0],m=myM(b);
-  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"></label>'+(m?'<label class="f">Meu valor mensal (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>':'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
+  var b=S.boxes.filter(function(x){return x.id===id;})[0],m=myM(b);ui.fm=m?mmonths(m).slice():null;
+  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"></label>'+(m?'<label class="f">Valor de cada guardo (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>'+freqBlock():'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
 }
 function nickSheet(id){var c=conn(id);openSheet('<h2>Apelido</h2><p class="sub">'+esc(c.name)+'</p><label class="f">Como você chama essa pessoa?<input type="text" id="n-nick" value="'+esc(c.nick)+'"></label><button class="btn pri full" data-act="saveNick" data-id="'+id+'">Salvar apelido</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
 function addConnSheet(){openSheet('<h2>Adicionar conexão</h2><p class="sub">Peça o código de convite da outra pessoa (está no perfil dela) ou use o e-mail.</p><label class="f">Código ou e-mail<input type="text" id="c-code" placeholder="WP-XXXX ou nome@email.com"></label><label class="f">Apelido<input type="text" id="c-nick" placeholder="Ex.: Amor, Mãe, Sócio"></label><button class="btn pri full" data-act="saveConn">Enviar pedido de conexão</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
@@ -673,7 +717,7 @@ function dev(){
 /* ---------- ações ---------- */
 function go(n,p){stack.push({n:n,p:p});render();$('#view').scrollTop=0;}
 function tab(n){stack=[{n:n}];render();$('#view').scrollTop=0;}
-function newDraft(){return {type:'joint',name:'',goal:'',monthly:'',deadline:'',color:COLORS[2],invite:[]};}
+function newDraft(){return {type:'joint',name:'',goal:'',monthly:'',deadline:'',color:COLORS[2],invite:[],months:MALL.slice()};}
 var ACT={
   tab:function(e){tab(e.dataset.t);},
   theme:function(e){S.theme=e.dataset.id;render();},
@@ -689,9 +733,10 @@ var ACT={
     if(!d.name.trim()){toast('Dê um nome à caixinha.');return;}
     if(!(goal>0)){toast('Informe a meta em reais.');return;}
     if(!(mon>0)){toast('Informe quanto você guarda por mês.');return;}
-    var mem=[{id:'me',monthly:mon,status:'ok'}];
-    if(d.type==='joint')d.invite.forEach(function(id){mem.push({id:id,monthly:mon,status:'pending'});});
-    var b={id:'b'+Date.now(),name:d.name.trim(),type:d.type,color:d.color,goal:goal,deadline:d.deadline,initial:0,members:mem,entries:[]};
+    if(!d.months.length){toast('Escolha ao menos um mês para guardar.');return;}
+    var mem=[{id:'me',monthly:mon,months:d.months.slice().sort(function(p,q){return p-q;}),status:'ok'}];
+    if(d.type==='joint')d.invite.forEach(function(id){mem.push({id:id,monthly:mon,months:d.months.slice(),status:'pending'});});
+    var b={id:'b'+Date.now(),name:d.name.trim(),type:d.type,color:d.color,goal:goal,deadline:d.deadline,initial:0,members:mem,entries:[],skips:[]};
     S.boxes.push(b);stack=[{n:'home'}];go('box',b.id);toast('Caixinha criada.'+(d.invite.length?' Convites enviados.':''));
   },
   saveSheet:function(e){saveSheet(e.dataset.id);},
@@ -700,11 +745,15 @@ var ACT={
     ids.forEach(function(id){
       var k=$('#k-'+id);if(!k||k.disabled||!k.checked)return;
       var a=+$('#a-'+id).value;if(!(a>0))return;
-      S.boxes.filter(function(b){return b.id===id;})[0].entries.push({id:'e'+Date.now()+id,date:t,who:'me',amount:a});n++;tot+=a;
+      var bb=S.boxes.filter(function(b){return b.id===id;})[0];bb.entries.push({id:'e'+Date.now()+id,date:t,who:'me',amount:a});bb.skips=(bb.skips||[]).filter(function(x){return !(x.who==='me'&&x.month===mkey(today()));});n++;tot+=a;
     });
     closeSheet();hideNotif();render();toast(n?brl(tot)+' guardados em '+n+' caixinha'+(n>1?'s':''):'Nada marcado para guardar.');
   },
   closeSheet:function(){closeSheet();},
+  skipAsk:function(e){skipSheet(e.dataset.id);},
+  skipDo:function(e){var b=S.boxes.filter(function(x){return x.id===e.dataset.id;})[0],amt=myM(b).monthly;b.skips=b.skips||[];b.skips.push({who:'me',month:mkey(today()),amount:amt});closeSheet();hideNotif();render();toast('Mês pulado. A meta se afasta cerca de '+fmtDelay(amt/Math.max(1,monthly(b))*MO)+'.');},
+  fmon:function(e){var n=+e.dataset.id,a=ui.fm,i=a.indexOf(n);if(i>-1)a.splice(i,1);else a.push(n);refreshFreq();},
+  fpre:function(e){var p=PRESETS.filter(function(x){return x[0]===e.dataset.id;})[0];ui.fm.length=0;p[2].forEach(function(n){ui.fm.push(n);});refreshFreq();},
   inviteSheet:function(e){inviteSheet(e.dataset.id);},
   sendInvite:function(e){
     var b=S.boxes.filter(function(x){return x.id===e.dataset.id;})[0],ids=[].slice.call(document.querySelectorAll('.inv:checked')).map(function(x){return x.value;});
@@ -717,7 +766,7 @@ var ACT={
     var b=S.boxes.filter(function(x){return x.id===e.dataset.id;})[0],g=+$('#e-goal').value;
     if(!$('#e-name').value.trim()||!(g>0)){toast('Informe nome e meta.');return;}
     b.name=$('#e-name').value.trim();b.goal=g;b.deadline=$('#e-dl').value;
-    if($('#e-mon')){myM(b).monthly=Math.max(0,+$('#e-mon').value||0);}
+    if($('#e-mon')){if(!ui.fm.length){toast('Escolha ao menos um mês para guardar.');return;}myM(b).monthly=Math.max(0,+$('#e-mon').value||0);myM(b).months=ui.fm.slice().sort(function(p,q){return p-q;});}
     closeSheet();render();toast('Caixinha atualizada.');
   },
   nickSheet:function(e){nickSheet(e.dataset.id);},
