@@ -69,6 +69,11 @@ h1{font-size:26px}
 .logo{display:inline-flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:800;font-size:19px;letter-spacing:-.01em;color:var(--brand)}
 .logo svg{width:30px;height:28px}
 
+#view>*{min-width:0}
+.card,.hero,.stat,.split{min-width:0;grid-template-columns:minmax(0,1fr)}
+.stat{grid-template-columns:repeat(3,minmax(0,1fr))}
+.big{max-width:100%;overflow-wrap:anywhere}
+.trail{max-width:100%}
 /* Avatar */
 .wp-avatar{display:inline-grid;place-items:center;flex:none;border-radius:50%;border:var(--stroke-line) solid var(--tinta);font-family:var(--font-display);font-weight:800;line-height:1;width:40px;height:40px;font-size:16px;box-sizing:border-box}
 .wp-avatar--a{background:var(--pessoa-a);color:var(--on-pessoa-a)}
@@ -148,9 +153,10 @@ button.wp-avatar{cursor:pointer}
 .banner b{display:block;font-family:var(--font-display);font-size:16px}
 .back{display:flex;align-items:center;gap:6px;border:0;background:none;font-family:var(--font-display);font-weight:700;padding:4px 0;color:var(--ink)}
 .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.stat div{background:var(--surface-300);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius-md);padding:9px 10px;display:grid;gap:1px;min-width:0}
+.stat div{background:var(--surface-300);border:var(--stroke-hair) solid var(--line);border-radius:var(--radius-md);padding:9px 8px 9px 10px;display:grid;gap:1px;min-width:0}
 .stat span{font-size:12px;color:var(--ink-muted)}
-.stat b{font-family:var(--font-serif);font-weight:400;font-size:19px;letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;overflow-wrap:anywhere}
+.stat b{font-family:var(--font-serif);font-weight:400;font-size:clamp(14px,4.6vw,18px);letter-spacing:-.02em;font-variant-numeric:tabular-nums lining-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero .stat span{color:var(--creme);opacity:.88}
 .li{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:var(--stroke-hair) solid var(--line)}
 .li:first-child{border-top:0}
 .li .grow{flex:1;min-width:0}
@@ -407,7 +413,7 @@ function boxScreen(id){
   var s=saved(b),p=Math.min(100,s/b.goal*100),f=forecast(b),hist=b.entries.slice().sort(function(a,c){return c.date.localeCompare(a.date);}).slice(0,12);
   var mm=myM(b);
   return head(b.name,'<button class="btn sm" data-act="editSheet" data-id="'+b.id+'">'+ICON.edit.replace('class="i"','class="i" style="width:16px;height:16px"')+' Editar</button>')+
-    '<div class="card" style="display:grid;gap:12px;--c:'+b.color+'"><div class="row between"><span class="pill info">'+(b.type==='joint'?'Conjunta':'Individual')+'</span><span class="pill '+f.cls+'">'+f.txt+'</span></div>'+
+    '<div class="card" style="display:grid;gap:12px;--c:'+b.color+'"><div class="row between wrap"><span class="pill info">'+(b.type==='joint'?'Conjunta':'Individual')+'</span><span class="pill '+f.cls+'">'+f.txt+'</span></div>'+
     '<div class="big">'+brl(s)+'<span class="sub" style="font-family:var(--f-body);font-weight:500;font-size:14px"> de '+brl(b.goal)+'</span></div>'+trail(p/100)+'<p class="sub num">'+Math.round(p)+'% do caminho</p>'+
     '<div class="stat"><div><span>Falta</span><b>'+brl(Math.max(0,b.goal-s))+'</b></div><div><span>Por mês</span><b>'+brl(monthly(b))+'</b></div><div><span>Prazo</span><b>'+(b.deadline?MES[pd(b.deadline).getMonth()]+'/'+String(pd(b.deadline).getFullYear()).slice(2):'livre')+'</b></div></div></div>'+
     (splitOf(b)?'<div class="card" style="display:grid;gap:12px"><h3>Quanto cada um guardou</h3>'+splitOf(b)+'</div>':'')+
