@@ -358,10 +358,10 @@ function seed(){
     ],
     checklist:[{id:'k1',t:'Montar roteiro',done:true},{id:'k2',t:'Reservar hospedagens',done:true},{id:'k3',t:'Comprar passagens',done:true},{id:'k4',t:'Alugar o carro',done:true},{id:'k5',t:'Contratar seguro viagem',done:false},{id:'k6',t:'Conferir passaporte e visto',done:false},{id:'k7',t:'Baixar mapas offline',done:false}]};
   boxes[4].goal=Math.ceil(tripCalc(trip).total/500)*500;
-  return {theme:'auto',me:{name:'Carla',code:'WP-4F7K',salaryDay:5,notify:true,time:'09:00'},conns:conns,boxes:boxes,trips:[trip],sim:null};
+  return {notices:[],theme:'auto',me:{name:'Carla',code:'WP-4F7K',salaryDay:5,notify:true,time:'09:00'},conns:conns,boxes:boxes,trips:[trip],sim:null};
 }
 var S=load();
-function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.boxes&&s.trips){s.trips.forEach(function(t){if(!t.rates)t.rates={USD:t.rate||5.6};t.color=newc(t.color);});s.boxes.forEach(function(b){b.color=newc(b.color);});if(!s.theme)s.theme='auto';return s;}}catch(e){}return seed();}
+function load(){try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.boxes&&s.trips){s.trips.forEach(function(t){if(!t.rates)t.rates={USD:t.rate||5.6};t.color=newc(t.color);});s.boxes.forEach(function(b){b.color=newc(b.color);});if(!s.theme)s.theme='auto';if(!s.notices)s.notices=[];return s;}}catch(e){}return seed();}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){if(!save.w){save.w=1;setTimeout(function(){toast('Armazenamento cheio: use fotos menores.');},50);}}}
 function today(){if(S.sim){return pd(S.sim);}var t=new Date();t.setHours(0,0,0,0);return t;}
 function applyTheme(){var m=S.theme||'auto',n=m==='auto'?(window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'night':'day'):(m==='night'||m==='black'?m:'day');document.documentElement.setAttribute('data-theme',n);}
@@ -383,6 +383,8 @@ function skipped(b,who){var k=mkey(today());return skipsOf(b,who).some(function(
 function freqTxt(m){var a=mmonths(m);if(a.length===12)return 'todo mês';if(a.length<=4)return a.map(function(n){return MES[n-1];}).join(', ');return a.length+' meses por ano';}
 function fmtDelay(days){return days<45?Math.max(1,Math.round(days))+' dia'+(Math.round(days)>1?'s':''):(days/MO).toFixed(1).replace('.',',')+' meses';}
 function etaDate(b,extra){var mo=monthly(b);if(mo<=0)return null;var n=Math.ceil((Math.max(0,b.goal-saved(b))+extra)/mo),t=today();return new Date(t.getFullYear(),t.getMonth()+n,1);}
+function others(b,who){return activeMembers(b).filter(function(m){return m.id!==who;});}
+function othersTxt(b,who){var o=others(b,who).map(function(m){return nick(m.id);});return o.length>1?o.slice(0,-1).join(', ')+' e '+o[o.length-1]:o[0]||'';}
 var fmtM=function(d){return MES[d.getMonth()]+'/'+d.getFullYear();};
 var myM=function(b){return b.members.filter(function(m){return m.id==='me';})[0];};
 function done(b,who){var k=mkey(today());return b.entries.some(function(e){return e.who===who&&e.date.slice(0,7)===k;});}
@@ -429,6 +431,7 @@ function home(){
     '<div><p class="sub">Olá,</p><h1>'+esc(S.me.name)+'</h1></div>'+
     '<div class="card hero"><p class="sub">Guardado em '+all.length+' caixinhas</p><div class="big" style="margin:6px 0 12px">'+brl(tot)+'</div><span class="pill info">Salário dia '+S.me.salaryDay+' · '+(ns.days===0?'é hoje':'em '+ns.days+' dias')+'</span></div>'+
     (due?'<div class="banner"><div style="flex:1"><b>Hora de guardar</b><span class="sub">'+pend.length+' caixinha'+(pend.length>1?'s':'')+' sem guardo neste mês: '+brl(sum(pend,function(b){return myM(b).monthly;}))+'</span></div><button class="btn warn sm" data-act="saveSheet">Guardar</button></div>':'')+
+    (S.notices||[]).filter(function(x){return !x.read;}).map(function(nt){var x=noticeText(nt);return '<div class="banner" style="flex-direction:column;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(x.t)+'</b><span class="sub">'+esc(x.d)+'</span></div><div class="row"><button class="btn sm warn" data-act="noticeOpen" data-id="'+nt.id+'">Ver</button><button class="btn sm ghost" data-act="noticeDismiss" data-id="'+nt.id+'">Dispensar</button></div></div>';}).join('')+
     '<div class="seg" role="group">'+[['all','Todas'],['joint','Conjuntas'],['solo','Individuais']].map(function(x){return '<button class="'+(ui.filter===x[0]?'on':'')+'" data-act="filter" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     list.map(boxCard).join('')+(list.length?'':'<p class="note">Nenhuma caixinha neste filtro ainda.</p>')+
     '<button class="btn pri full fab" data-act="newbox">Criar caixinha</button>';
@@ -658,7 +661,7 @@ function skipSheet(id){
   var late=b.deadline&&d0&&d1&&d0<=pd(b.deadline)&&d1>pd(b.deadline);
   var txt=n===0?'Acontece. Pular este mês deixa '+brl(amt)+' de fora e adia a meta em cerca de '+delay+(d0&&d1?' (de '+fmtM(d0)+' para '+fmtM(d1)+')':'')+'.':
     'Você já pulou '+n+' vez'+(n>1?'es':'')+' nesta caixinha ('+prior.map(function(x){var q=pd(x.month+'-01');return MES[q.getMonth()];}).join(', ')+'). Com este mês, serão '+(n+1)+' sem guardar: '+brl(tot)+' a menos, e a meta se afasta cerca de '+fmtDelay(tot/Math.max(1,monthly(b))*MO)+(d0&&d1?' (previsão de '+fmtM(d0)+' para '+fmtM(etaDate(b,tot))+')':'')+'.';
-  openSheet('<h2>'+(n?'Pular de novo?':'Não vou guardar esse mês')+'</h2><div class="card" style="display:grid;gap:8px"><b>'+esc(b.name)+'</b><p>'+txt+'</p>'+(late?'<p class="sub">Isso faz a meta passar do prazo de '+fmtM(pd(b.deadline))+'.</p>':'')+'</div>'+
+  openSheet('<h2>'+(n?'Pular de novo?':'Não vou guardar esse mês')+'</h2><div class="card" style="display:grid;gap:8px"><b>'+esc(b.name)+'</b><p>'+txt+'</p>'+(late?'<p class="sub">Isso faz a meta passar do prazo de '+fmtM(pd(b.deadline))+'.</p>':'')+(b.type==='joint'&&others(b,'me').length?'<p class="sub">'+esc(othersTxt(b,'me'))+' recebe um aviso de que você pulou este mês.</p>':'')+'</div>'+
     '<button class="btn pri full" data-act="saveSheet" data-id="'+id+'">Guardar mesmo assim</button><button class="btn full" data-act="skipDo" data-id="'+id+'">Pular este mês</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
 }
 var SCREENS={home:home,box:boxScreen,new:newScreen,conns:connsScreen,profile:profileScreen,trips:tripsScreen,trip:tripScreen,tnew:tnewScreen};
@@ -686,6 +689,8 @@ function nickSheet(id){var c=conn(id);openSheet('<h2>Apelido</h2><p class="sub">
 function addConnSheet(){openSheet('<h2>Adicionar conexão</h2><p class="sub">Peça o código de convite da outra pessoa (está no perfil dela) ou use o e-mail.</p><label class="f">Código ou e-mail<input type="text" id="c-code" placeholder="WP-XXXX ou nome@email.com"></label><label class="f">Apelido<input type="text" id="c-nick" placeholder="Ex.: Amor, Mãe, Sócio"></label><button class="btn pri full" data-act="saveConn">Enviar pedido de conexão</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
 
 /* ---------- notificação ---------- */
+function noticeText(nt){var b=S.boxes.filter(function(x){return x.id===nt.boxId;})[0];return {t:nick(nt.who)+' pulou este mês em '+(b?b.name:'uma caixinha'),d:brl(nt.amount)+' a menos: a meta se afasta cerca de '+fmtDelay(nt.amount/Math.max(1,b?monthly(b):1)*MO)+'. Que tal combinarem como compensar?'};}
+function showNoticePush(nt){var x=noticeText(nt),n=$('#notif');n.innerHTML='<button class="nt" data-act="noticeOpen" data-id="'+nt.id+'"><span class="app">'+logoMark()+'WPlan · agora</span><b>'+esc(x.t)+'</b><span class="sub">'+esc(x.d)+'</span></button>';n.className='on';}
 function showNotif(){
   var pend=pending(),n=$('#notif');
   n.innerHTML='<button class="nt" data-act="notifOpen"><span class="app">'+logoMark()+'WPlan · agora</span><b>Hoje é dia de guardar!</b><span class="sub">'+(pend.length?pend.length+' caixinha'+(pend.length>1?'s':'')+' esperando: '+brl(sum(pend,function(b){return myM(b).monthly;}))+' no total. Toque para registrar.':'Você já guardou em todas as caixinhas deste mês.')+'</span></button>';
@@ -710,7 +715,7 @@ function dev(){
     '<label class="f">Data simulada<input type="date" id="simdate" value="'+fd(t)+'"></label>'+
     '<div class="row wrap"><button class="btn sm" data-act="plusmonth">+1 mês</button><button class="btn sm" data-act="simsal">Ir para o dia do salário</button><button class="btn sm" data-act="simreal">Voltar para hoje</button></div>'+
     '<div class="seg" role="group" aria-label="Tema">'+[['auto','Auto'],['day','Off-white'],['black','Preto'],['night','Azul']].map(function(x){return '<button class="'+((S.theme||'auto')===x[0]?'on':'')+'" data-act="theme" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
-    '<button class="btn full" data-act="accept">Simular aceite do convite pendente</button><button class="btn full ghost" data-act="reset">Restaurar dados de exemplo</button></div>'+
+    '<button class="btn full" data-act="simpskip">Simular: a outra pessoa pulou o mês</button><button class="btn full" data-act="accept">Simular aceite do convite pendente</button><button class="btn full ghost" data-act="reset">Restaurar dados de exemplo</button></div>'+
     '<div class="note">Fluxos para testar: criar caixinha conjunta e convidar, dar apelido a uma conexão, registrar guardos pela notificação, mudar o dia do salário no perfil, abrir a viagem de exemplo, escolher um bench, trocar a capa e ajustar a meta da caixinha.</div>';
 }
 
@@ -750,8 +755,17 @@ var ACT={
     closeSheet();hideNotif();render();toast(n?brl(tot)+' guardados em '+n+' caixinha'+(n>1?'s':''):'Nada marcado para guardar.');
   },
   closeSheet:function(){closeSheet();},
+  noticeOpen:function(e){var nt=S.notices.filter(function(x){return x.id===e.dataset.id;})[0];if(nt){nt.read=true;hideNotif();stack=[{n:'home'}];go('box',nt.boxId);}},
+  noticeDismiss:function(e){var nt=S.notices.filter(function(x){return x.id===e.dataset.id;})[0];if(nt)nt.read=true;render();},
+  simpskip:function(){
+    var b=mine().filter(function(x){return x.type==='joint'&&others(x,'me').some(function(m){return dueNow(x,m.id)&&!done(x,m.id)&&!skipped(x,m.id);});})[0];
+    if(!b){toast('Nenhuma caixinha conjunta com guardo pendente da outra pessoa.');return;}
+    var m=others(b,'me').filter(function(m){return dueNow(b,m.id)&&!done(b,m.id)&&!skipped(b,m.id);})[0];
+    b.skips=b.skips||[];b.skips.push({who:m.id,month:mkey(today()),amount:m.monthly});
+    var nt={id:'n'+Date.now(),boxId:b.id,who:m.id,amount:m.monthly,read:false};S.notices.push(nt);render();showNoticePush(nt);
+  },
   skipAsk:function(e){skipSheet(e.dataset.id);},
-  skipDo:function(e){var b=S.boxes.filter(function(x){return x.id===e.dataset.id;})[0],amt=myM(b).monthly;b.skips=b.skips||[];b.skips.push({who:'me',month:mkey(today()),amount:amt});closeSheet();hideNotif();render();toast('Mês pulado. A meta se afasta cerca de '+fmtDelay(amt/Math.max(1,monthly(b))*MO)+'.');},
+  skipDo:function(e){var b=S.boxes.filter(function(x){return x.id===e.dataset.id;})[0],amt=myM(b).monthly;b.skips=b.skips||[];b.skips.push({who:'me',month:mkey(today()),amount:amt});closeSheet();hideNotif();render();toast('Mês pulado. '+(b.type==='joint'&&others(b,'me').length?esc(othersTxt(b,'me'))+' foi avisado. ':'')+'A meta se afasta cerca de '+fmtDelay(amt/Math.max(1,monthly(b))*MO)+'.');},
   fmon:function(e){var n=+e.dataset.id,a=ui.fm,i=a.indexOf(n);if(i>-1)a.splice(i,1);else a.push(n);refreshFreq();},
   fpre:function(e){var p=PRESETS.filter(function(x){return x[0]===e.dataset.id;})[0];ui.fm.length=0;p[2].forEach(function(n){ui.fm.push(n);});refreshFreq();},
   inviteSheet:function(e){inviteSheet(e.dataset.id);},
