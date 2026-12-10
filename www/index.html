@@ -497,7 +497,7 @@ function home(){
     '<div><p class="sub">Olá,</p><h1>'+esc(S.me.name)+'</h1></div>'+
     '<div class="card hero"><p class="sub">Guardado em '+all.length+' caixinhas</p><div class="big" style="margin:6px 0 12px">'+brl(tot)+'</div><span class="pill info">Salário dia '+S.me.salaryDay+' · '+(ns.days===0?'é hoje':'em '+ns.days+' dias')+'</span></div>'+
     (due?'<div class="banner"><div style="flex:1"><b>Hora de guardar</b><span class="sub">'+pend.length+' caixinha'+(pend.length>1?'s':'')+' sem guardo neste mês: '+brl(sum(pend,function(b){return myM(b).monthly;}))+'</span></div><button class="btn warn sm" data-act="saveSheet">Guardar</button></div>':'')+
-    invitesCard()+
+    invitesCard()+goalInvitesCard()+
     (S.notices||[]).filter(function(x){return !x.read;}).map(function(nt){var x=noticeText(nt);return '<div class="banner" style="flex-direction:column;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+esc(x.t)+'</b><span class="sub">'+esc(x.d)+'</span></div><div class="row"><button class="btn sm warn" data-act="noticeOpen" data-id="'+nt.id+'">Ver</button><button class="btn sm ghost" data-act="noticeDismiss" data-id="'+nt.id+'">Dispensar</button></div></div>';}).join('')+
     tipsCard()+'<div class="seg" role="group">'+[['all','Todas'],['joint','Conjuntas'],['solo','Individuais']].map(function(x){return '<button class="'+(ui.filter===x[0]?'on':'')+'" data-act="filter" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>'+
     list.map(boxCard).join('')+(list.length?'':'<p class="note">Nenhuma caixinha neste filtro ainda.</p>')+
@@ -596,9 +596,24 @@ function metric2(t){var k=kind(t);if(k.special)return ['Custo mensal',brl(+t.mon
 var coverStyle=function(t){return t.cover?'background-image:linear-gradient(rgba(14,23,102,.45),rgba(14,23,102,.45)),url('+t.cover+');':'background-color:'+t.color+';';};
 var opt=function(v,l,sel){return '<option value="'+v+'"'+(sel?' selected':'')+'>'+l+'</option>';};
 
+function gmine(t){return (t.members||[]).filter(function(m){return m.id==='me';})[0];}
+var myGoals=function(){return S.trips.filter(function(t){var m=gmine(t);return !m||m.status!=='pending';});};
+function goalInvitesCard(){return S.trips.filter(function(t){var m=gmine(t);return m&&m.status==='pending';}).map(function(t){var o=t.owner&&t.owner!=='me'?nick(t.owner):'Alguém';return '<div class="banner" style="flex-direction:column;align-items:flex-start"><div style="flex:1;min-width:0"><b>Convite para a meta '+esc(t.name)+'</b><span class="sub">'+esc(o)+' chamou você para planejar junto.</span></div><div class="row"><button class="btn sm warn" data-act="acceptGoal" data-id="'+t.id+'">Aceitar</button><button class="btn sm ghost" data-act="declineGoal" data-id="'+t.id+'">Recusar</button></div></div>';}).join('');}
+function membersCard(t){
+  var own=!t.owner||t.owner==='me',ms=(t.members||[]).filter(function(m){return m.id!=='me';}),ok=ms.filter(function(m){return m.status==='ok';});
+  var rows=[];
+  if(!own)rows.push('<div class="li">'+avatar(t.owner)+'<div class="grow"><b>'+esc(nick(t.owner))+'</b><small>Dona da meta</small></div></div>');
+  ms.forEach(function(m){rows.push('<div class="li">'+avatar(m.id)+'<div class="grow"><b>'+esc(nick(m.id))+'</b><small>'+(m.status==='pending'?'Convite enviado':'Planeja junto')+'</small></div></div>');});
+  return '<div class="card" style="display:grid;gap:8px"><div class="row between"><h3 style="font-size:17px">Quem planeja junto</h3><button class="btn sm" data-act="goalInviteSheet" data-id="'+t.id+'">Convidar</button></div>'+(rows.length?rows.join(''):'<p class="sub">Só você por enquanto. Convide uma conexão para ver e editar esta meta com você.</p>')+'</div>';
+}
+function goalInviteSheet(id){
+  var t=trip(id),have=(t.members||[]).map(function(m){return m.id;}).concat(t.owner&&t.owner!=='me'?[t.owner]:[]);
+  var cand=S.conns.filter(function(c){return c.status==='ok'&&have.indexOf(c.id)<0;});
+  openSheet('<h2>Convidar para '+esc(t.name)+'</h2>'+(cand.length?'<p class="sub">Quem aceitar vê e edita esta meta, mesmo sem estar na caixinha.</p><div class="card">'+cand.map(function(c){return '<label class="chk"><input type="checkbox" class="ginv" value="'+c.id+'"><span class="grow"><b>'+esc(c.nick)+'</b><small class="sub" style="display:block">'+esc(c.name)+'</small></span></label>';}).join('')+'</div><button class="btn pri full" data-act="sendGoalInvite" data-id="'+id+'">Enviar convite</button>':'<p class="note">Nenhuma conexão disponível para convidar. Adicione alguém na aba Conexões e espere aceitar.</p>'));
+}
 function tripsScreen(){
-  return '<div class="hd"><h1>Metas</h1><button class="btn sm" data-act="newtrip">Criar meta</button></div>'+
-    (S.trips.length?S.trips.map(tripCard).join(''):'<p class="note">Nenhuma meta ainda. Crie uma para planejar viagem, casamento, casa, carro ou reserva e ver quanto vai custar.</p>');
+  return '<div class="hd"><h1>Metas</h1><button class="btn sm" data-act="newtrip">Criar meta</button></div>'+goalInvitesCard()+
+    (myGoals().length?myGoals().map(tripCard).join(''):'<p class="note">Nenhuma meta ainda. Crie uma para planejar viagem, casamento, casa, carro ou reserva e ver quanto vai custar.</p>');
 }
 function tripCard(t){
   var c=tripCalc(t),b=boxOf(t),cov=b?Math.min(100,saved(b)/Math.max(1,c.total)*100):0,m2=metric2(t),k=kind(t);
@@ -612,11 +627,13 @@ function tripScreen(id){
   if(k.special)ui.ttab='resumo';
   return '<div class="row between"><button class="back" data-act="back">'+ICON.back+'Voltar</button><button class="btn sm" data-act="tripEdit" data-id="'+t.id+'">Editar meta</button></div>'+
     '<div class="cover" style="'+coverStyle(t)+'height:170px"><div style="min-width:0"><h1>'+esc(t.name)+'</h1><span>'+esc(metaLine(t))+'</span></div><label class="btn sm" for="cover-file" style="cursor:pointer">Trocar capa</label></div><input type="file" id="cover-file" accept="image/*" hidden>'+
+    (ui.ttab==='resumo'||k.special?membersCard(t):'')+
     (tabs.length?'<div class="chips" role="tablist">'+tabs.map(function(x){return '<button role="tab" class="'+(ui.ttab===x[0]?'on':'')+'" data-act="ttab" data-id="'+x[0]+'">'+x[1]+'</button>';}).join('')+'</div>':'')+
     (ui.ttab==='resumo'||k.special?resumoView(t):catView(t,ui.ttab));
 }
 function linkCard(t){
   var b=boxOf(t),c=tripCalc(t),k=kind(t);
+  if(!b&&t.boxId)return '<div class="card" style="display:grid;gap:6px"><h3 style="font-size:17px">Caixinha da meta</h3><p class="sub">Esta meta usa uma caixinha de outra pessoa, que você não participa.</p></div>';
   if(!b)return '<div class="card" style="display:grid;gap:10px"><h3 style="font-size:17px">Caixinha da meta</h3><p class="sub">Vincule uma caixinha para acompanhar quanto já foi guardado em relação à previsão.</p><button class="btn pri" data-act="linkSheet" data-id="'+t.id+'">Vincular caixinha</button></div>';
   var s=saved(b),gap=Math.max(0,c.total-s),ml=monthsLeft(t),mo=monthly(b),pct=Math.min(100,s/Math.max(1,c.total)*100),msg,st;
   if(gap<=0){msg='A caixinha já cobre a previsão.';st=['ok','Coberta'];}
@@ -998,6 +1015,21 @@ var ACT={
   },
   logout:function(){sb.auth.signOut();},
   acceptConn:function(e){var c=conn(e.dataset.id);if(!c||!c.row)return;sb.from('connections').update({status:'ok'}).eq('id',c.row).then(function(r){if(r.error){toast('Não deu para aceitar.');return;}toast('Conexão aceita.');pull();});},
+  goalInviteSheet:function(e){goalInviteSheet(e.dataset.id);},
+  sendGoalInvite:function(e){
+    var t=trip(e.dataset.id),ids=[].slice.call(document.querySelectorAll('.ginv:checked')).map(function(x){return x.value;});
+    if(!ids.length){toast('Marque ao menos uma conexão.');return;}
+    t.members=t.members||[];ids.forEach(function(id){t.members.push({id:id,status:'pending'});});
+    closeSheet();render();toast('Convite enviado.');
+  },
+  acceptGoal:function(e){
+    if(CLOUD){sb.from('goal_members').update({status:'ok'}).eq('goal_id',e.dataset.id).eq('user_id',UID).then(function(r){if(r.error){toast('Não deu para aceitar.');return;}toast('Convite aceito.');pull();});return;}
+    var m=gmine(trip(e.dataset.id));if(m)m.status='ok';render();toast('Convite aceito.');
+  },
+  declineGoal:function(e){
+    if(CLOUD){sb.from('goal_members').delete().eq('goal_id',e.dataset.id).eq('user_id',UID).then(function(r){if(r.error){toast('Não deu para recusar.');return;}toast('Convite recusado.');pull();});return;}
+    var t=trip(e.dataset.id);t.members=(t.members||[]).filter(function(m){return m.id!=='me';});render();
+  },
   acceptBox:function(e){sb.from('box_members').update({status:'ok'}).eq('box_id',e.dataset.id).eq('user_id',UID).then(function(r){if(r.error){toast('Não deu para aceitar.');return;}toast('Convite aceito.');pull();});},
   declineBox:function(e){sb.from('box_members').delete().eq('box_id',e.dataset.id).eq('user_id',UID).then(function(r){if(r.error){toast('Não deu para recusar.');return;}toast('Convite recusado.');pull();});},
   accept:function(){
@@ -1094,7 +1126,9 @@ function snapshot(){
   });
   S.trips.forEach(function(t){
     var own=!t.owner||t.owner==='me';
+    var gm=gmine(t);if(gm&&gm.status==='pending')return;
     put('goal:'+t.id,'goals',{id:t.id,kind:t.kind||'viagem',name:t.name,dest:t.dest||'',date_start:t.start||null,date_end:t.end||null,people:Math.max(1,t.people||1),rates:t.rates||{},buffer:t.buffer||0,cover:t.cover||null,color:t.color,box_id:t.boxId||null,monthly_cost:t.monthlyCost||0,months:t.months||0,items:t.items||[],checklist:t.checklist||[]},{mode:own?'upsert':'update',on:'id',f:own?{id:t.id}:null,uf:{id:t.id}});
+    (t.members||[]).forEach(function(m){if(m.id==='me'||m.status!=='pending')return;put('gm:'+t.id+':'+m.id,'goal_members',{goal_id:t.id,user_id:m.id,status:'pending'},{mode:'insertIgnore',on:'goal_id,user_id',f:{goal_id:t.id,user_id:m.id}});});
   });
   (S.notices||[]).forEach(function(n){put('not:'+n.id,'notices',{read:!!n.read},{mode:'update',uf:{id:n.id},f:{id:n.id}});});
   S.conns.forEach(function(c){if(!c.row)return;var col=c.incoming?'nick_b':'nick_a',r={};r[col]=c.nick||'';put('conn:'+c.row,'connections',r,{mode:'update',uf:{id:c.row},f:{id:c.row}});});
@@ -1132,7 +1166,7 @@ async function push(){
 async function pull(){
   if(!UID)return;
   if(busy||pushT){pullQ=true;return;}
-  var T=['profiles','connections','boxes','box_members','box_entries','box_skips','goals','notices'];
+  var T=['profiles','connections','boxes','box_members','box_entries','box_skips','goals','notices','goal_members'];
   var R=await Promise.all(T.map(function(t){return sb.from(t).select('*');}));
   for(var i=0;i<R.length;i++)if(R[i].error){console.warn('wplan pull',T[i],R[i].error.message);cstat('err');return;}
   var D={};T.forEach(function(t,i){D[t]=R[i].data||[];});
@@ -1146,7 +1180,7 @@ async function pull(){
     members:D.box_members.filter(function(m){return m.box_id===b.id;}).map(function(m){return {id:fromDB(m.user_id),monthly:+m.monthly,months:m.months,status:m.status};}),
     entries:D.box_entries.filter(function(e){return e.box_id===b.id;}).map(function(e){return {id:e.id,date:e.date,who:fromDB(e.user_id),amount:+e.amount};}),
     skips:D.box_skips.filter(function(s){return s.box_id===b.id;}).map(function(s){return {who:fromDB(s.user_id),month:s.month,amount:+s.amount};})};});
-  S.trips=D.goals.map(function(g){return {id:g.id,kind:g.kind,name:g.name,dest:g.dest,start:g.date_start||'',end:g.date_end||'',people:g.people,rates:g.rates||{},buffer:+g.buffer,cover:g.cover,color:newc(g.color),boxId:g.box_id,monthlyCost:+g.monthly_cost,months:g.months,items:g.items||[],checklist:g.checklist||[],owner:g.owner===UID?'me':g.owner};});
+  S.trips=D.goals.map(function(g){return {id:g.id,kind:g.kind,name:g.name,dest:g.dest,start:g.date_start||'',end:g.date_end||'',people:g.people,rates:g.rates||{},buffer:+g.buffer,cover:g.cover,color:newc(g.color),boxId:g.box_id,monthlyCost:+g.monthly_cost,months:g.months,items:g.items||[],checklist:g.checklist||[],owner:g.owner===UID?'me':g.owner,members:D.goal_members.filter(function(m){return m.goal_id===g.id;}).map(function(m){return {id:fromDB(m.user_id),status:m.status};})};});
   S.notices=D.notices.map(function(n){return {id:n.id,boxId:n.box_id,who:fromDB(n.who),amount:+n.amount,month:n.month,read:n.read};});
   synced=snapshot();
   var first=!ready;ready=true;cstat('ok');
