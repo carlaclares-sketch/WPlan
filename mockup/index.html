@@ -642,10 +642,11 @@ function linkCard(t){
   else if(ml===null){msg='Faltam '+brl(gap)+'. Defina um prazo na meta para calcular quanto guardar por mês.';st=['warn','Sem prazo'];}
   else if(ml<0.3){msg='O prazo está chegando e ainda faltam '+brl(gap)+'.';st=['warn','Abaixo do ritmo'];}
   else{var need=gap/ml,ok=mo*ml>=gap;msg='Faltam '+brl(gap)+': cerca de '+brl(need)+' por mês'+(k.mult&&k.split?' ('+brl(need/Math.max(1,+t.people||1))+' '+k.mult[5]+')':'')+' até o prazo. '+(ok?'O combinado atual de '+brl(mo)+' por mês é suficiente.':'O combinado atual de '+brl(mo)+' por mês não chega lá.');st=ok?['ok','No ritmo']:['warn','Abaixo do ritmo'];}
+  if(gap>0&&mo>0){var ed=etaDate(b,0);if(ed)msg+=' No ritmo atual, a caixinha chega lá em '+MES[ed.getMonth()]+'/'+String(ed.getFullYear()).slice(2)+'.';}
   if(k.special&&+t.monthlyCost>0)msg+=' Hoje a caixinha cobre '+(s/t.monthlyCost).toFixed(1).replace('.',',')+' meses de custo de vida.';
   return '<div class="card" style="display:grid;gap:10px;--c:'+b.color+'"><div class="row between wrap"><h3 style="font-size:17px">Caixinha da meta</h3><span class="pill '+st[0]+'">'+st[1]+'</span></div>'+
     '<div class="row between"><b>'+esc(b.name)+'</b><span class="num">'+brl(s)+' <span class="sub" style="font-weight:500">de '+brl(c.total)+'</span></span></div><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><p class="sub">'+msg+'</p>'+
-    '<div class="row wrap"><button class="btn sm" data-act="open" data-id="'+b.id+'">Abrir caixinha</button>'+(Math.round(b.goal)!==Math.round(c.total)?'<button class="btn sm pri" data-act="syncGoal" data-id="'+t.id+'">Ajustar meta para '+brl(c.total)+'</button>':'')+'<button class="btn sm ghost" data-act="linkSheet" data-id="'+t.id+'">Trocar</button></div></div>';
+    '<div class="row wrap"><button class="btn sm" data-act="open" data-id="'+b.id+'">Abrir caixinha</button>'+'<button class="btn sm ghost" data-act="linkSheet" data-id="'+t.id+'">Trocar</button></div></div>';
 }
 function checklistCard(t){
   var ck=t.checklist,nd=ck.filter(function(x){return x.done;}).length;
@@ -858,7 +859,7 @@ function inviteSheet(id){
 }
 function editSheet(id){
   var b=S.boxes.filter(function(x){return x.id===id;})[0],m=myM(b);ui.fm=m?mmonths(m).slice():null;
-  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"></label>'+(m?'<label class="f">Valor de cada guardo (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>'+freqBlock():'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
+  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"'+(S.trips.some(function(x){return x.boxId===b.id;})?' readonly><small class="sub">Segue a previsão da meta vinculada.</small':'>')+'</label>'+(m?'<label class="f">Valor de cada guardo (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>'+freqBlock():'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
 }
 function nickSheet(id){var c=conn(id);openSheet('<h2>Apelido</h2><p class="sub">'+esc(c.name)+'</p><label class="f">Como você chama essa pessoa?<input type="text" id="n-nick" value="'+esc(c.nick)+'"></label><button class="btn pri full" data-act="saveNick" data-id="'+id+'">Salvar apelido</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
 function addConnSheet(){openSheet('<h2>Adicionar conexão</h2><p class="sub">Peça o código de convite da outra pessoa (está no perfil dela) ou use o e-mail.</p><label class="f">Código ou e-mail<input type="text" id="c-code" placeholder="WP-XXXX ou nome@email.com"></label><label class="f">Apelido<input type="text" id="c-nick" placeholder="Ex.: Amor, Mãe, Sócio"></label><button class="btn pri full" data-act="saveConn">Enviar pedido de conexão</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
@@ -874,7 +875,16 @@ function showNotif(){
 function hideNotif(){$('#notif').className='';}
 
 /* ---------- render ---------- */
+function syncGoalTotals(){
+  S.boxes.forEach(function(b){
+    var m=myM(b);if(!m||m.status!=='ok')return;
+    var ts=S.trips.filter(function(t){return t.boxId===b.id;});if(!ts.length)return;
+    var tot=sum(ts,function(t){return tripCalc(t).total;});if(!(tot>0))return;
+    var g=Math.max(100,Math.ceil(tot/10)*10);if(b.goal!==g)b.goal=g;
+  });
+}
 function render(){
+  syncGoalTotals();
   applyTheme();
   var cur=stack[stack.length-1],root=stack.length===1;
   $('#view').innerHTML=SCREENS[cur.n](cur.p);
