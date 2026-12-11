@@ -568,10 +568,15 @@ function counts(i){return i.status!=='bench';}
 function itemTotal(t,it){return (+it.amount||0)*(+it.qty||1)*(it.per==='pessoa'?(+t.people||1):1)*(it.cur==='BRL'?1:(t.rates[it.cur]||0));}
 function catSum(t,c){return sum(t.items.filter(function(i){return i.cat===c&&counts(i);}),function(i){return itemTotal(t,i);});}
 function tripCalc(t){
-  if(kind(t).special){var b0=(+t.monthlyCost||0)*(+t.months||0);return {base:b0,buf:0,total:b0,done:0};}
-  var base=sum(kcats(t),function(c){return catSum(t,c[0]);}),buf=base*(t.buffer||0)/100;
-  var done=sum(t.items.filter(function(i){return i.status==='booked'||i.status==='paid';}),function(i){return itemTotal(t,i);});
-  return {base:base,buf:buf,total:base+buf,done:done};
+  var r;
+  if(kind(t).special){var b0=(+t.monthlyCost||0)*(+t.months||0);r={base:b0,buf:0,total:b0,done:0};}
+  else{
+    var base=sum(kcats(t),function(c){return catSum(t,c[0]);}),buf=base*(t.buffer||0)/100;
+    var done=sum(t.items.filter(function(i){return i.status==='booked'||i.status==='paid';}),function(i){return itemTotal(t,i);});
+    r={base:base,buf:buf,total:base+buf,done:done};
+  }
+  if(r.total<=0&&typeof boxOf==='function'){var bx=boxOf(t);if(bx&&bx.goal>0){r.total=bx.goal;r.fromBox=true;}}
+  return r;
 }
 function money(cur,n){return cur==='BRL'?brl(n):curInfo(cur)[2]+' '+n.toLocaleString('pt-BR',{maximumFractionDigits:2});}
 var fr=function(r){return r.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:4});};
@@ -664,8 +669,9 @@ function resumoView(t){
   var rows=kcats(t).map(function(q){var v=catSum(t,q[0]);return '<button class="brk" data-act="ttab" data-id="'+q[0]+'"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+q[3]+';margin-right:7px"></i>'+q[1]+'</span><div class="bar" style="--c:'+q[3]+'"><i style="width:'+(c.base?v/c.base*100:0).toFixed(1)+'%"></i></div><b class="num">'+brl(v)+'</b></button>';}).join('');
   var t1=k.mult?['Por '+k.mult[1],brl(c.total/Math.max(1,+t.people||1))]:['Itens',t.items.filter(counts).length+' de '+t.items.length];
   return '<div class="card hero" style="display:grid;gap:10px"><div><span class="sub">Previsão total'+(k.mult?', '+cnt(t):'')+'</span><div class="big">'+brl(c.total)+'</div></div>'+
-    '<div class="stat"><div><span>'+t1[0]+'</span><b>'+t1[1]+'</b></div><div><span>Reserva de '+t.buffer+'%</span><b>'+brl(c.buf)+'</b></div>'+(curOn(t)?'<div><span>Moedas</span><b>'+(['BRL'].concat(Object.keys(t.rates))).join(' · ')+'</b></div>':'<div><span>Itens</span><b>'+t.items.filter(counts).length+' de '+t.items.length+'</b></div>')+'</div>'+
+    '<div class="stat"><div><span>'+t1[0]+'</span><b>'+t1[1]+'</b></div><div><span>Reserva de '+t.buffer+'%</span><b>'+brl(c.buf)+'</b></div>'+(curOn(t)?'<div><span>Moedas</span><b>'+(['BRL'].concat(Object.keys(t.rates))).join(' · ')+'</b></div>':(t1[0]==='Itens'?'':'<div><span>Itens</span><b>'+t.items.filter(counts).length+' de '+t.items.length+'</b></div>'))+'</div>'+
     '<div><div class="row between sub"><span>Já reservado ou pago</span><span class="num">'+brl(c.done)+'</span></div><div class="bar" style="margin-top:6px"><i style="width:'+Math.min(100,c.done/Math.max(1,c.base)*100).toFixed(1)+'%"></i></div></div></div>'+
+    (c.fromBox?'<p class="note">Esta previsão vem da meta da caixinha. Adicione itens nas categorias para detalhar: aí ela passa a seguir os itens.</p>':'')+
     linkCard(t)+
     (curOn(t)?'<div class="card"><div class="row between"><h3 style="font-size:17px">Cotações usadas</h3><button class="btn sm" data-act="ratesSheet" data-id="'+t.id+'">Editar</button></div>'+(Object.keys(t.rates).length?Object.keys(t.rates).map(function(q){return '<div class="li"><div class="grow"><b>'+q+'</b><small>'+curInfo(q)[1]+'</small></div><span class="num">1 '+q+' = R$ '+fr(t.rates[q])+'</span></div>';}).join(''):'<p class="sub" style="margin-top:6px">Só reais por enquanto. Ao usar outra moeda em um item, ela aparece aqui.</p>')+'<p class="sub" style="margin-top:6px">Use a cotação que o seu cartão ou casa de câmbio costuma aplicar, com impostos e taxas.</p></div>':'')+
     '<div class="card"><div class="row between"><h3 style="font-size:17px;margin-bottom:6px">Para onde vai o dinheiro</h3><button class="btn sm" data-act="catsSheet" data-id="'+t.id+'">Editar</button></div>'+rows+'<p class="sub" style="margin-top:8px">Só entram na previsão os itens planejados, reservados ou pagos. Benchs servem para comparar.</p></div>'+
@@ -844,7 +850,7 @@ var SCREENS={plan:planScreen,fq:fqScreen,home:home,box:boxScreen,new:newScreen,c
 
 /* ---------- sheets ---------- */
 function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="sh">'+html+'</div>';s.className='on';}
-function closeSheet(){$('#sheet').className='';$('#sheet').innerHTML='';}
+function closeSheet(){$('#sheet').className='';$('#sheet').innerHTML='';if(typeof pendingPull!=='undefined'&&pendingPull){pendingPull=false;setTimeout(function(){pull();},300);}}
 function saveSheet(onlyId){
   var list=mine().filter(function(b){return onlyId?b.id===onlyId:dueNow(b,'me');});
   if(!list.length){toast('Nenhuma caixinha para guardar neste mês.');return;}
@@ -879,7 +885,7 @@ function syncGoalTotals(){
   S.boxes.forEach(function(b){
     var m=myM(b);if(!m||m.status!=='ok')return;
     var ts=S.trips.filter(function(t){return t.boxId===b.id;});if(!ts.length)return;
-    var tot=sum(ts,function(t){return tripCalc(t).total;});if(!(tot>0))return;
+    var tot=sum(ts,function(t){var c=tripCalc(t);return c.fromBox?0:c.total;});if(!(tot>0))return;
     var g=Math.max(100,Math.ceil(tot/10)*10);if(b.goal!==g)b.goal=g;
   });
 }
@@ -1218,9 +1224,10 @@ function wishSheet(){
     '<button class="btn pri full" data-act="wishSave">Salvar</button>');
 }
 function curOn(t){return t.multiCur!=null?!!t.multiCur:(t.kind==='viagem'||Object.keys(t.rates||{}).length>0);}
-function readCats(t){(t.cats||[]).forEach(function(c){var el=$('#cn-'+c[0]);if(el&&el.value.trim())c[1]=el.value.trim();});}
+function ensureCats(t){if(!t.cats)t.cats=JSON.parse(JSON.stringify(kind(t).cats));}
+function readCats(t){ensureCats(t);(t.cats||[]).forEach(function(c){var el=$('#cn-'+c[0]);if(el&&el.value.trim())c[1]=el.value.trim();});}
 function catsSheet(id){
-  var t=trip(id);if(!t.cats)t.cats=JSON.parse(JSON.stringify(kind(t).cats));
+  var t=trip(id);ensureCats(t);
   openSheet('<h2>Para onde vai o dinheiro</h2><p class="sub">Renomeie, adicione ou remova as categorias desta meta. Só dá para remover uma categoria sem itens.</p><div class="card" style="display:grid;gap:10px">'+
     t.cats.map(function(c){return '<div class="row"><input type="text" id="cn-'+c[0]+'" value="'+esc(c[1])+'" aria-label="Nome da categoria"><button class="btn sm ghost" data-act="catDel" data-id="'+id+'" data-c="'+c[0]+'" aria-label="Remover '+esc(c[1])+'">×</button></div>';}).join('')+
     '<div class="row"><input type="text" id="cn-new" placeholder="Nova categoria"><button class="btn sm" data-act="catAdd" data-id="'+id+'">Adicionar</button></div></div>'+
@@ -1383,8 +1390,10 @@ async function push(){
   else if(again){again=false;push();}
   else if(pullQ){pullQ=false;pull();}
 }
+var pendingPull=false;
 async function pull(){
   if(!UID)return;
+  var shn=$('#sheet');if(shn&&shn.classList.contains('on')){pendingPull=true;return;}
   if(busy||pushT){pullQ=true;return;}
   var T=['profiles','connections','boxes','box_members','box_entries','box_skips','goals','notices','goal_members','finance'];
   var R=await Promise.all(T.map(function(t){return sb.from(t).select('*');}));
@@ -1470,6 +1479,20 @@ document.addEventListener('input',function(ev){var el=ev.target;if(el.dataset&&e
   if(el.dataset&&el.dataset.fqEnv&&ui.fq){var en=ui.fq.d.env.filter(function(x){return x.id===el.dataset.fqEnv;})[0];if(en)en.amount=+el.value||0;fqLeft();}
   if(el.id==='ob-name'&&el.value.trim()){S.me.name=el.value.trim();}if(el.dataset&&el.dataset.draft&&ui.draft){ui.draft[el.dataset.draft]=el.value;}
   if(el.dataset&&el.dataset.tdraft&&ui.tdraft){ui.tdraft[el.dataset.tdraft]=el.value;}});
+(function(){
+  var lastBack=0;
+  function guard(){try{history.pushState({w:1},'');}catch(e){}}
+  try{history.replaceState({w:0},'');guard();}catch(e){}
+  window.addEventListener('popstate',function(){
+    var sh=$('#sheet'),ob=$('#onb');
+    if(sh&&sh.classList.contains('on')){closeSheet();guard();return;}
+    if(ob&&ob.classList.contains('on')){if(ui.obReplay){ui.obReplay=false;render();}guard();return;}
+    if(stack.length>1){ACT.back();guard();return;}
+    if(stack[0].n!=='home'){tab('home');guard();return;}
+    if(Date.now()-lastBack<2200)return;
+    lastBack=Date.now();toast('Aperte voltar de novo para sair.');setTimeout(guard,2200);
+  });
+})();
 if(CLOUD){
   var hasSess=false,CK='wplan-cloud-cache';
   try{for(var i=0;i<localStorage.length;i++){if(/^sb-.*-auth-token$/.test(localStorage.key(i)))hasSess=true;}}catch(e){}
