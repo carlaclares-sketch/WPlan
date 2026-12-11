@@ -567,6 +567,8 @@ var boxOf=function(t){return t.boxId?S.boxes.filter(function(b){return b.id===t.
 function counts(i){return i.status!=='bench';}
 function itemTotal(t,it){return (+it.amount||0)*(+it.qty||1)*(it.per==='pessoa'?(+t.people||1):1)*(it.cur==='BRL'?1:(t.rates[it.cur]||0));}
 function catSum(t,c){return sum(t.items.filter(function(i){return i.cat===c&&counts(i);}),function(i){return itemTotal(t,i);});}
+function benchSum(t,c){return sum(t.items.filter(function(i){return i.status==='bench'&&(!c||i.cat===c);}),function(i){return itemTotal(t,i);});}
+function benchNote(t){var n=t.items.filter(function(i){return i.status==='bench';});if(!n.length)return '';var loose=n.filter(function(i){return !i.group;}).length;return '<div class="banner" style="flex-direction:column;align-items:flex-start"><div style="flex:1;min-width:0"><b>'+n.length+(n.length>1?' itens':' item')+' em bench, '+brl(benchSum(t))+'</b><span class="sub">Bench é só para comparar e não entra na previsão. Só contam os itens Planejado, Reservado ou Pago.</span></div>'+(loose?'<button class="btn sm warn" data-act="benchAll" data-id="'+t.id+'">Incluir '+loose+' no planejado</button>':'')+'</div>';}
 function tripCalc(t){
   var r;
   if(kind(t).special){var b0=(+t.monthlyCost||0)*(+t.months||0);r={base:b0,buf:0,total:b0,done:0};}
@@ -575,7 +577,6 @@ function tripCalc(t){
     var done=sum(t.items.filter(function(i){return i.status==='booked'||i.status==='paid';}),function(i){return itemTotal(t,i);});
     r={base:base,buf:buf,total:base+buf,done:done};
   }
-  if(r.total<=0&&typeof boxOf==='function'){var bx=boxOf(t);if(bx&&bx.goal>0){r.total=bx.goal;r.fromBox=true;}}
   return r;
 }
 function money(cur,n){return cur==='BRL'?brl(n):curInfo(cur)[2]+' '+n.toLocaleString('pt-BR',{maximumFractionDigits:2});}
@@ -623,10 +624,10 @@ function tripsScreen(){
     (myGoals().length?myGoals().map(tripCard).join(''):'<p class="note">Nenhuma meta ainda. Crie uma para planejar viagem, casamento, casa, carro ou reserva e ver quanto vai custar.</p>');
 }
 function tripCard(t){
-  var c=tripCalc(t),b=boxOf(t),cov=b?Math.min(100,saved(b)/Math.max(1,c.total)*100):0,m2=metric2(t),k=kind(t);
+  var c=tripCalc(t),b=boxOf(t),cov=b&&c.total>0?Math.min(100,saved(b)/c.total*100):0,m2=metric2(t),k=kind(t);
   return '<button class="trip" data-act="opentrip" data-id="'+t.id+'"><div class="cover" style="'+coverStyle(t)+'height:140px"><div style="min-width:0"><h3>'+esc(t.name)+'</h3><span>'+esc(metaLine(t))+'</span></div><span class="pill info" style="flex:none">'+esc(k.n)+'</span></div>'+
     '<div class="tb"><div class="row between"><div><span class="sub">Previsão</span><div class="num" style="font-size:20px">'+brl(c.total)+'</div></div><div style="text-align:right"><span class="sub">'+m2[0]+'</span><div class="num" style="font-size:20px">'+m2[1]+'</div></div></div>'+
-    (b?'<div class="bar" style="--c:'+b.color+'"><i style="width:'+cov.toFixed(1)+'%"></i></div><span class="sub">Caixinha “'+esc(b.name)+'” cobre '+Math.round(cov)+'% da previsão</span>':'<span class="pill warn" style="justify-self:start">Sem caixinha vinculada</span>')+'</div></button>';
+    (b?'<div class="bar" style="--c:'+b.color+'"><i style="width:'+cov.toFixed(1)+'%"></i></div><span class="sub">'+(c.total<=0?'Sem itens planejados ainda. Meta da caixinha: '+brl(b.goal)+'.':'Caixinha “'+esc(b.name)+'” cobre '+Math.round(cov)+'% da previsão · '+(c.total>b.goal+0.5?'acima da meta de '+brl(b.goal):'dentro da meta de '+brl(b.goal)))+'</span>':'<span class="pill warn" style="justify-self:start">Sem caixinha vinculada</span>')+'</div></button>';
 }
 function tripScreen(id){
   var t=trip(id);if(!t)return head('Meta');
@@ -643,15 +644,20 @@ function linkCard(t){
   if(!b&&t.boxId)return '<div class="card" style="display:grid;gap:6px"><h3 style="font-size:17px">Caixinha da meta</h3><p class="sub">Esta meta usa uma caixinha de outra pessoa, que você não participa.</p></div>';
   if(!b)return '<div class="card" style="display:grid;gap:10px"><h3 style="font-size:17px">Caixinha da meta</h3><p class="sub">Vincule uma caixinha para acompanhar quanto já foi guardado em relação à previsão.</p><button class="btn pri" data-act="linkSheet" data-id="'+t.id+'">Vincular caixinha</button></div>';
   var s=saved(b),gap=Math.max(0,c.total-s),ml=monthsLeft(t),mo=monthly(b),pct=Math.min(100,s/Math.max(1,c.total)*100),msg,st;
-  if(gap<=0){msg='A caixinha já cobre a previsão.';st=['ok','Coberta'];}
+  var P=c.total,G=b.goal,within=P<=G+0.5;
+  if(P<=0){msg='Adicione itens planejados para ver quanto a caixinha cobre.';st=['info','Sem itens'];}
+  else if(gap<=0){msg='O que já foi guardado cobre toda a previsão.';st=['ok','Coberta'];}
   else if(ml===null){msg='Faltam '+brl(gap)+'. Defina um prazo na meta para calcular quanto guardar por mês.';st=['warn','Sem prazo'];}
   else if(ml<0.3){msg='O prazo está chegando e ainda faltam '+brl(gap)+'.';st=['warn','Abaixo do ritmo'];}
   else{var need=gap/ml,ok=mo*ml>=gap;msg='Faltam '+brl(gap)+': cerca de '+brl(need)+' por mês'+(k.mult&&k.split?' ('+brl(need/Math.max(1,+t.people||1))+' '+k.mult[5]+')':'')+' até o prazo. '+(ok?'O combinado atual de '+brl(mo)+' por mês é suficiente.':'O combinado atual de '+brl(mo)+' por mês não chega lá.');st=ok?['ok','No ritmo']:['warn','Abaixo do ritmo'];}
+  if(P>0&&!within)st=['warn','Acima da meta'];
   if(gap>0&&mo>0){var ed=etaDate(b,0);if(ed)msg+=' No ritmo atual, a caixinha chega lá em '+MES[ed.getMonth()]+'/'+String(ed.getFullYear()).slice(2)+'.';}
   if(k.special&&+t.monthlyCost>0)msg+=' Hoje a caixinha cobre '+(s/t.monthlyCost).toFixed(1).replace('.',',')+' meses de custo de vida.';
   return '<div class="card" style="display:grid;gap:10px;--c:'+b.color+'"><div class="row between wrap"><h3 style="font-size:17px">Caixinha da meta</h3><span class="pill '+st[0]+'">'+st[1]+'</span></div>'+
-    '<div class="row between"><b>'+esc(b.name)+'</b><span class="num">'+brl(s)+' <span class="sub" style="font-weight:500">de '+brl(c.total)+'</span></span></div><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div><p class="sub">'+msg+'</p>'+
-    '<div class="row wrap"><button class="btn sm" data-act="open" data-id="'+b.id+'">Abrir caixinha</button>'+'<button class="btn sm ghost" data-act="linkSheet" data-id="'+t.id+'">Trocar</button></div></div>';
+    '<div class="row between"><b>'+esc(b.name)+'</b><span class="num">'+brl(s)+' <span class="sub" style="font-weight:500">de '+brl(c.total)+'</span></span></div><div class="bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>'+
+    '<div class="stat"><div><span>Previsão</span><b>'+brl(P)+'</b></div><div><span>Meta da caixinha</span><b>'+brl(G)+'</b></div><div><span>Guardado</span><b>'+brl(s)+'</b></div></div>'+
+    '<p class="sub"><b>'+(P<=0?'Sem itens planejados ainda.':within?'A previsão cabe na meta da caixinha'+(G>P+0.5?', sobram '+brl(G-P)+'.':'.'):'A caixinha não cobre: a previsão passa da meta em '+brl(P-G)+'.')+'</b></p><p class="sub">'+msg+'</p>'+
+    '<div class="row wrap"><button class="btn sm" data-act="open" data-id="'+b.id+'">Abrir caixinha</button>'+(P>0&&!within?'<button class="btn sm pri" data-act="syncGoal" data-id="'+t.id+'">Ajustar meta para '+brl(Math.max(100,Math.ceil(P/10)*10))+'</button>':'')+'<button class="btn sm ghost" data-act="linkSheet" data-id="'+t.id+'">Trocar</button></div></div>';
 }
 function checklistCard(t){
   var ck=t.checklist,nd=ck.filter(function(x){return x.done;}).length;
@@ -666,12 +672,12 @@ function resumoView(t){
       '<div class="stat"><div><span>Custo mensal</span><b>'+brl(+t.monthlyCost||0)+'</b></div><div><span>Meses de reserva</span><b>'+(+t.months||0)+'</b></div><div><span>Cobertura hoje</span><b>'+cov.toFixed(1).replace('.',',')+' m</b></div></div></div>'+
       linkCard(t)+checklistCard(t);
   }
-  var rows=kcats(t).map(function(q){var v=catSum(t,q[0]);return '<button class="brk" data-act="ttab" data-id="'+q[0]+'"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+q[3]+';margin-right:7px"></i>'+q[1]+'</span><div class="bar" style="--c:'+q[3]+'"><i style="width:'+(c.base?v/c.base*100:0).toFixed(1)+'%"></i></div><b class="num">'+brl(v)+'</b></button>';}).join('');
+  var rows=kcats(t).map(function(q){var v=catSum(t,q[0]);return '<button class="brk" data-act="ttab" data-id="'+q[0]+'"><span><i style="display:inline-block;width:9px;height:9px;border-radius:3px;background:'+q[3]+';margin-right:7px"></i>'+q[1]+(benchSum(t,q[0])>0?'<small class="sub" style="display:block">+'+brl(benchSum(t,q[0]))+' em bench</small>':'')+'</span><div class="bar" style="--c:'+q[3]+'"><i style="width:'+(c.base?v/c.base*100:0).toFixed(1)+'%"></i></div><b class="num">'+brl(v)+'</b></button>';}).join('');
   var t1=k.mult?['Por '+k.mult[1],brl(c.total/Math.max(1,+t.people||1))]:['Itens',t.items.filter(counts).length+' de '+t.items.length];
-  return '<div class="card hero" style="display:grid;gap:10px"><div><span class="sub">Previsão total'+(k.mult?', '+cnt(t):'')+'</span><div class="big">'+brl(c.total)+'</div></div>'+
+  return '<div class="card hero" style="display:grid;gap:10px"><div><span class="sub">Previsão total (itens planejados)'+(k.mult?', '+cnt(t):'')+'</span><div class="big">'+brl(c.total)+'</div></div>'+
     '<div class="stat"><div><span>'+t1[0]+'</span><b>'+t1[1]+'</b></div><div><span>Reserva de '+t.buffer+'%</span><b>'+brl(c.buf)+'</b></div>'+(curOn(t)?'<div><span>Moedas</span><b>'+(['BRL'].concat(Object.keys(t.rates))).join(' · ')+'</b></div>':(t1[0]==='Itens'?'':'<div><span>Itens</span><b>'+t.items.filter(counts).length+' de '+t.items.length+'</b></div>'))+'</div>'+
     '<div><div class="row between sub"><span>Já reservado ou pago</span><span class="num">'+brl(c.done)+'</span></div><div class="bar" style="margin-top:6px"><i style="width:'+Math.min(100,c.done/Math.max(1,c.base)*100).toFixed(1)+'%"></i></div></div></div>'+
-    (c.fromBox?'<p class="note">Esta previsão vem da meta da caixinha. Adicione itens nas categorias para detalhar: aí ela passa a seguir os itens.</p>':'')+
+    benchNote(t)+
     linkCard(t)+
     (curOn(t)?'<div class="card"><div class="row between"><h3 style="font-size:17px">Cotações usadas</h3><button class="btn sm" data-act="ratesSheet" data-id="'+t.id+'">Editar</button></div>'+(Object.keys(t.rates).length?Object.keys(t.rates).map(function(q){return '<div class="li"><div class="grow"><b>'+q+'</b><small>'+curInfo(q)[1]+'</small></div><span class="num">1 '+q+' = R$ '+fr(t.rates[q])+'</span></div>';}).join(''):'<p class="sub" style="margin-top:6px">Só reais por enquanto. Ao usar outra moeda em um item, ela aparece aqui.</p>')+'<p class="sub" style="margin-top:6px">Use a cotação que o seu cartão ou casa de câmbio costuma aplicar, com impostos e taxas.</p></div>':'')+
     '<div class="card"><div class="row between"><h3 style="font-size:17px;margin-bottom:6px">Para onde vai o dinheiro</h3><button class="btn sm" data-act="catsSheet" data-id="'+t.id+'">Editar</button></div>'+rows+'<p class="sub" style="margin-top:8px">Só entram na previsão os itens planejados, reservados ou pagos. Benchs servem para comparar.</p></div>'+
@@ -728,7 +734,7 @@ function tripOfBox(b){
 }
 function itemSheet(tid,id,cid){
   var t=trip(tid),k=kind(t),pdef=k.mult&&k.perDef&&k.perDef.indexOf(cid)>-1?'pessoa':'grupo';
-  var i=id?t.items.filter(function(x){return x.id===id;})[0]:{cat:cid,group:'',title:'',link:'',photo:null,cur:'BRL',amount:'',qty:1,per:pdef,status:'bench',notes:''},c=cat(i.cat,t);
+  var i=id?t.items.filter(function(x){return x.id===id;})[0]:{cat:cid,group:'',title:'',link:'',photo:null,cur:'BRL',amount:'',qty:1,per:pdef,status:'plan',notes:''},c=cat(i.cat,t);
   ui.photo=i.photo||null;
   var pv=i.photo?'background-image:url('+i.photo+')':'';
   openSheet('<h2>'+(id?'Editar':'Novo')+' em '+c[1].toLowerCase()+'</h2>'+
@@ -865,7 +871,7 @@ function inviteSheet(id){
 }
 function editSheet(id){
   var b=S.boxes.filter(function(x){return x.id===id;})[0],m=myM(b);ui.fm=m?mmonths(m).slice():null;
-  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"'+(S.trips.some(function(x){return x.boxId===b.id;})?' readonly><small class="sub">Segue a previsão da meta vinculada.</small':'>')+'</label>'+(m?'<label class="f">Valor de cada guardo (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>'+freqBlock():'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
+  openSheet('<h2>Editar '+esc(b.name)+'</h2><label class="f">Nome<input type="text" id="e-name" value="'+esc(b.name)+'"></label><label class="f">Meta (R$)<input type="number" id="e-goal" value="'+b.goal+'"'+'>'+'</label>'+(m?'<label class="f">Valor de cada guardo (R$)<input type="number" id="e-mon" value="'+m.monthly+'"></label>'+freqBlock():'')+'<label class="f">Prazo<input type="date" id="e-dl" value="'+b.deadline+'"></label><button class="btn pri full" data-act="saveEdit" data-id="'+id+'">Salvar</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');
 }
 function nickSheet(id){var c=conn(id);openSheet('<h2>Apelido</h2><p class="sub">'+esc(c.name)+'</p><label class="f">Como você chama essa pessoa?<input type="text" id="n-nick" value="'+esc(c.nick)+'"></label><button class="btn pri full" data-act="saveNick" data-id="'+id+'">Salvar apelido</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
 function addConnSheet(){openSheet('<h2>Adicionar conexão</h2><p class="sub">Peça o código de convite da outra pessoa (está no perfil dela) ou use o e-mail.</p><label class="f">Código ou e-mail<input type="text" id="c-code" placeholder="WP-XXXX ou nome@email.com"></label><label class="f">Apelido<input type="text" id="c-nick" placeholder="Ex.: Amor, Mãe, Sócio"></label><button class="btn pri full" data-act="saveConn">Enviar pedido de conexão</button><button class="btn full ghost" data-act="closeSheet">Cancelar</button>');}
@@ -881,16 +887,7 @@ function showNotif(){
 function hideNotif(){$('#notif').className='';}
 
 /* ---------- render ---------- */
-function syncGoalTotals(){
-  S.boxes.forEach(function(b){
-    var m=myM(b);if(!m||m.status!=='ok')return;
-    var ts=S.trips.filter(function(t){return t.boxId===b.id;});if(!ts.length)return;
-    var tot=sum(ts,function(t){var c=tripCalc(t);return c.fromBox?0:c.total;});if(!(tot>0))return;
-    var g=Math.max(100,Math.ceil(tot/10)*10);if(b.goal!==g)b.goal=g;
-  });
-}
 function render(){
-  syncGoalTotals();
   applyTheme();
   var cur=stack[stack.length-1],root=stack.length===1;
   $('#view').innerHTML=SCREENS[cur.n](cur.p);
@@ -1185,6 +1182,7 @@ var ACT={
     }else{t.boxId=v||null;toast(v?'Caixinha vinculada.':'Caixinha desvinculada.');}
     closeSheet();render();
   },
+  benchAll:function(e){var t=trip(e.dataset.id),n=0;t.items.forEach(function(i){if(i.status==='bench'&&!i.group){i.status='plan';n++;}});render();toast(n+' item'+(n>1?'s entraram':' entrou')+' na previsão.');},
   syncGoal:function(e){var t=trip(e.dataset.id),b=boxOf(t);b.goal=Math.max(100,Math.ceil(tripCalc(t).total/10)*10);render();toast('Meta da caixinha ajustada.');},
   reset:function(){S=seed();S.me.onboarded=true;ui.draft=null;stack=[{n:'home'}];closeSheet();hideNotif();render();toast('Dados de exemplo restaurados.');}
 };
